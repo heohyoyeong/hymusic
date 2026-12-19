@@ -1,0 +1,6 @@
+build/
+*.apk*
+
+Moonwave-source.zip
+*.jks
+*.keystore

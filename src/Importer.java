@@ -1,0 +1,52 @@
+package kr.moonwave.music;
+import android.content.*;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.*;
+import java.io.*;
+
+final class Importer {
+ static Player.Song copy(Context context,Uri source,String folder)throws Exception {
+  ContentResolver resolver=context.getContentResolver();
+  String name=source.getLastPathSegment();
+  long size=-1;
+  try(Cursor c=resolver.query(source,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){
+   if(c!=null&&c.moveToFirst()){
+    if(!c.isNull(0))name=c.getString(0);
+    if(!c.isNull(1))size=c.getLong(1);
+   }
+  }
+  if(name==null||name.isEmpty())name="Audio";
+  name=name.replace('/','_').replace((char)92,'_');
+  String type=resolver.getType(source);
+  if(type==null)type="audio/mpeg";
+  Uri out=null;
+  File file=null;
+  try{
+   if(folder.isEmpty()){
+    File dir=new File(context.getFilesDir(),"Music");
+    if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
+    file=File.createTempFile("track_",".audio",dir);
+    out=Uri.fromFile(file);
+   }else{
+    Uri tree=Uri.parse(folder);
+    Uri parent=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
+    out=DocumentsContract.createDocument(resolver,parent,type,name);
+    if(out==null)throw new IOException();
+   }
+   long total=0;
+   try(InputStream in=resolver.openInputStream(source);
+       OutputStream dest=resolver.openOutputStream(out,"w")){
+    if(in==null||dest==null)throw new IOException();
+    byte[] buffer=new byte[65536];
+    for(int n;(n=in.read(buffer))!=-1;){dest.write(buffer,0,n);total+=n;}
+   }
+   if(total==0||size>0&&total!=size)throw new IOException();
+   return new Player.Song(name,out.toString());
+  }catch(Exception e){
+   if(file!=null)file.delete();
+   else if(out!=null)try{DocumentsContract.deleteDocument(resolver,out);}catch(Exception ignored){}
+   throw e;
+  }
+ }
+}
