@@ -11,6 +11,11 @@ final class Order {
    if(current>=0)Collections.swap(queue,0,queue.indexOf(current));
   }
  }
+ int startShuffled(int size){
+  shuffle=true;
+  reset(size,-1);
+  return move(-1,1,false);
+ }
  int move(int current,int direction,boolean wrap){
   int n=queue.size();
   if(n==0)return -1;

@@ -19,6 +19,16 @@ class OrderTest {
     if(shuffle&&n>0){o.reset(n,i);if(o.queue.get(0)!=i)throw new AssertionError();}
    }
   }
-  System.out.println("200 queue cases passed");
+  for(int n=0;n<100;n++){
+   o.shuffle=false;
+   int first=o.startShuffled(n);
+   if(!o.shuffle||first!=(n==0?-1:o.queue.get(0)))throw new AssertionError();
+   Set<Integer> played=new HashSet<>();
+   for(int i=first;i!=-1;i=o.move(i,1,false)){
+    if(!played.add(i)||i<0||i>=n)throw new AssertionError();
+   }
+   if(played.size()!=n)throw new AssertionError();
+  }
+  System.out.println("200 queue + 100 launch cases passed");
  }
 }

@@ -37,7 +37,7 @@ public class Main extends Activity implements ServiceConnection {
   ImageButton b=new ImageButton(this);b.setImageResource(icon);b.setContentDescription(desc);b.setColorFilter(size==64?bg:mint);b.setBackground(shape(size==64?mint:0,40));b.setOnClickListener(v->{if(p!=null)f.run();});l.addView(b,d(size),d(size));return b;
  }
  public void onCreate(Bundle b){
-  super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+  super.onCreate(b);launchPending=b==null&&Intent.ACTION_MAIN.equals(getIntent().getAction());getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
   ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(bg);setContentView(scroll);
   root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(20),d(10),d(20),d(24));scroll.addView(root,-1,-2);
   LinearLayout head=line(root,false);
@@ -164,7 +164,30 @@ public class Main extends Activity implements ServiceConnection {
  Runnable tick=new Runnable(){public void run(){render();root.postDelayed(this,500);}};
  protected void onStart(){super.onStart();root.post(tick);}
  protected void onStop(){root.removeCallbacks(tick);super.onStop();}
- public void onServiceConnected(ComponentName n,IBinder b){p=((Player.Local)b).get();last=-2;render();}
+ boolean launchPending;
+ protected void onNewIntent(Intent intent){
+  super.onNewIntent(intent);
+  if(Intent.ACTION_MAIN.equals(intent.getAction()))launchPending=true;
+ }
+ protected void onResume(){
+  super.onResume();isResumedForPlayback=true;
+  startIfIdle();
+ }
+ void startIfIdle(){
+  if(!launchPending||p==null||!isResumedForPlayback)return;
+  launchPending=false;
+  if(p.mp==null&&!p.list.isEmpty()&&p.progress.isEmpty()){
+   p.load(p.order.startShuffled(p.list.size()));
+  }
+ }
+ boolean isResumedForPlayback;
+ protected void onPause(){isResumedForPlayback=false;super.onPause();}
+ public void onServiceConnected(ComponentName n,IBinder b){
+  p=((Player.Local)b).get();
+  last=-2;
+  startIfIdle();
+  render();
+ }
  public void onServiceDisconnected(ComponentName n){p=null;}
  protected void onDestroy(){unbindService(this);super.onDestroy();}
 }
