@@ -13,7 +13,7 @@ import android.text.TextUtils;
 import java.util.*;
 
 public class Main extends Activity implements ServiceConnection {
- Player p;
+ Player p; Modes modes;
  int mint=0xffa4f5ce,bg=0xff101818,card=0xff1c2929,gray=0xffa5baba;
  LinearLayout root,rows;
  TextView title,state,time,count,shuffle,folderLabel;
@@ -38,7 +38,7 @@ public class Main extends Activity implements ServiceConnection {
  }
  public void onCreate(Bundle b){
   super.onCreate(b);launchPending=b==null&&Intent.ACTION_MAIN.equals(getIntent().getAction());getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
-  ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(bg);setContentView(scroll);
+  ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(bg);modes=new Modes(this,scroll);
   root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(20),d(10),d(20),d(24));scroll.addView(root,-1,-2);
   LinearLayout head=line(root,false);
   label(head,"HyMusic",27,mint,62,true).setTypeface(Typeface.DEFAULT_BOLD);
@@ -88,10 +88,6 @@ public class Main extends Activity implements ServiceConnection {
    t.setOnClickListener(v->{if(p!=null){if(local)pick();else url();}});
    if(local)add.addView(new View(this),d(10),1);
   }
-  TextView yt=label(root,"YouTube 검색  ·  MP4 저장",16,mint,50,false);
-  yt.setGravity(Gravity.CENTER);yt.setBackground(shape(card,16));
-  yt.setLayoutParams(new LinearLayout.LayoutParams(-1,d(50)));
-  yt.setOnClickListener(v->youtube(""));
   folderLabel=label(root,"",14,gray,48,false);
   folderLabel.setOnClickListener(v->chooseFolder());
   LinearLayout modes=line(root,false);
@@ -231,7 +227,7 @@ public class Main extends Activity implements ServiceConnection {
   }
  }
  String clock(int n){return String.format("%d:%02d",n/60000,n/1000%60);}
- void render(){
+ public void onBackPressed(){if(!modes.back())super.onBackPressed();} void render(){modes.update();
   if(p==null)return;
   if(last!=p.index||revision!=p.revision){drawList();revision=p.revision;}
   String dest=folder();
@@ -265,27 +261,27 @@ public class Main extends Activity implements ServiceConnection {
   if(Intent.ACTION_MAIN.equals(intent.getAction()))launchPending=true;
  }
  protected void onResume(){
-  super.onResume();isResumedForPlayback=true;
+  super.onResume();isResumedForPlayback=true;if(modes.showing)modes.web.onResume();
   refresh();
  }
  void refresh(){
   if(p!=null&&isResumedForPlayback)p.scan(folder(),()->{if(!isDestroyed())startIfIdle();});
  }
  void startIfIdle(){
-  if(!launchPending||p==null||!isResumedForPlayback)return;
+  if(modes.showing||!launchPending||p==null||!isResumedForPlayback)return;
   launchPending=false;
   if(p.mp==null&&!p.list.isEmpty()&&p.progress.isEmpty()){
    p.load(p.order.startShuffled(p.list.size()));
   }
  }
  boolean isResumedForPlayback;
- protected void onPause(){isResumedForPlayback=false;super.onPause();}
+ protected void onPause(){modes.pause();isResumedForPlayback=false;super.onPause();}
  public void onServiceConnected(ComponentName n,IBinder b){
-  p=((Player.Local)b).get();
+  p=((Player.Local)b).get();if(modes.showing)p.pause();
   last=-2;
   refresh();
   render();
  }
  public void onServiceDisconnected(ComponentName n){p=null;}
- protected void onDestroy(){if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
+ protected void onDestroy(){modes.destroy();if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
 }
