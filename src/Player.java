@@ -17,6 +17,44 @@ public class Player extends Service {
  final Order order=new Order();
  volatile String progress="";
  int revision;
+ boolean scanning;
+ android.view.SurfaceHolder screen;
+ void display(android.view.SurfaceHolder holder){
+  screen=holder;
+  if(mp!=null)mp.setDisplay(holder);
+ }
+ void scan(String folder,Runnable done){
+  if(folder.isEmpty()||scanning||!progress.isEmpty()){done.run();return;}
+  scanning=true;
+  Handler main=new Handler(Looper.getMainLooper());
+  new Thread(()->{
+   try{
+    List<Song> found=Importer.scan(this,folder);
+    main.post(()->{
+     scanning=false;
+     if(progress.isEmpty()&&folder.equals(getSharedPreferences("songs",0).getString("dest",""))){
+      Set<String> known=new HashSet<>(getSharedPreferences("songs",0).getStringSet("hidden",Collections.emptySet()));
+      for(Song s:list)known.add(s.uri);
+      int old=list.size();
+      for(Song s:found)if(known.add(s.uri))list.add(s);
+      if(old!=list.size())save();
+     }
+     done.run();
+    });
+   }catch(Exception e){main.post(()->{
+    scanning=false;
+    android.widget.Toast.makeText(this,"폴더를 읽을 수 없습니다. 저장 위치를 다시 선택하세요.",1).show();
+    done.run();
+   });}
+  },"folder-scan").start();
+ }
+ void hide(Song song){
+  if(!song.uri.startsWith("content:"))return;
+  SharedPreferences prefs=getSharedPreferences("songs",0);
+  Set<String> hidden=new HashSet<>(prefs.getStringSet("hidden",Collections.emptySet()));
+  hidden.add(song.uri);
+  prefs.edit().putStringSet("hidden",hidden).apply();
+ }
  void importFiles(ArrayList<Uri> files,String folder){
   if(!progress.isEmpty()||files.isEmpty())return;
   startService(new Intent(this,Player.class));
@@ -27,16 +65,18 @@ public class Player extends Service {
    for(Uri uri:files){
     progress="복사 중  "+(++number)+" / "+files.size();
     try{
-     Song song=Importer.copy(this,uri,folder);
+     boolean web="https".equals(uri.getScheme());
+     if(web)progress="파일 다운로드 중…";
+     Song song=web?Importer.download(this,uri,folder):Importer.copy(this,uri,folder);
      copied++;
-     main.post(()->{list.add(song);save();});
+     main.post(()->{for(Song old:list)if(old.uri.equals(song.uri))return;list.add(song);save();});
     }catch(Exception e){android.util.Log.w("HyMusic","Copy failed: "+e.getClass().getSimpleName());}
    }
    int success=copied;
    main.post(()->{
     progress="";
     String result=success+"곡 복사 완료";
-    if(success<files.size())result+=" · "+(files.size()-success)+"곡 실패 (폴더 권한 및 용량 확인)";
+    if(success<files.size())result+=" · "+(files.size()-success)+"곡 실패 (직접 파일 주소·폴더 권한·용량 확인)";
     android.widget.Toast.makeText(this,result,android.widget.Toast.LENGTH_LONG).show();
     if(mp==null){status=result;stopSelf();}
    });
@@ -102,6 +142,7 @@ public class Player extends Service {
   release();index=i;status="불러오는 중…";
   startService(new Intent(this,Player.class));
   mp=new MediaPlayer();
+  if(screen!=null)mp.setDisplay(screen);
   mp.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
   update();
   mp.setOnErrorListener((p,w,e)->{if(mp==p)fail();return true;});

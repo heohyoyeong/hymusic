@@ -53,6 +53,21 @@ public class Main extends Activity implements ServiceConnection {
     }
    }
   };panel.addView(wave,-1,d(94));
+  SurfaceView video=new SurfaceView(this);
+  video.setVisibility(View.GONE);
+  panel.addView(video,-1,d(180));
+  video.getHolder().addCallback(new SurfaceHolder.Callback(){
+   public void surfaceCreated(SurfaceHolder h){if(p!=null)p.display(h);}
+   public void surfaceChanged(SurfaceHolder h,int f,int w,int height){}
+   public void surfaceDestroyed(SurfaceHolder h){if(p!=null&&p.screen==h)p.display(null);}
+  });
+  TextView mode=label(panel,"영상 보기",15,mint,48,false);
+  mode.setOnClickListener(v->{
+   boolean show=video.getVisibility()!=View.VISIBLE;
+   video.setVisibility(show?View.VISIBLE:View.GONE);
+   wave.setVisibility(show?View.GONE:View.VISIBLE);
+   mode.setText(show?"음악 모드로 전환":"영상 보기");
+  });
   state=label(panel,"",13,mint,28,false);
   title=label(panel,"",22,Color.WHITE,38,false);title.setTypeface(Typeface.DEFAULT_BOLD);
   bar=new SeekBar(this);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(mint));bar.setThumbTintList(android.content.res.ColorStateList.valueOf(mint));panel.addView(bar,-1,d(38));
@@ -67,7 +82,7 @@ public class Main extends Activity implements ServiceConnection {
   toggle=button(controls,android.R.drawable.ic_media_play,"재생",64,()->{if(p.list.isEmpty())pick();else if(p.playing||p.mp!=null&&!p.ready)p.pause();else p.play();});
   button(controls,android.R.drawable.ic_media_next,"다음 곡",58,()->p.step(1));
   LinearLayout add=line(root,false);add.setPadding(0,d(18),0,0);
-  for(String s:new String[]{"+  음악 가져오기","+  스트리밍"}){
+  for(String s:new String[]{"+  파일 가져오기","+  링크 저장"}){
    boolean local=add.getChildCount()==0;
    TextView t=label(add,s,15,local?bg:mint,50,true);t.setGravity(Gravity.CENTER);t.setBackground(shape(local?mint:card,16));
    t.setOnClickListener(v->{if(p!=null){if(local)pick();else url();}});
@@ -89,13 +104,13 @@ public class Main extends Activity implements ServiceConnection {
  SharedPreferences prefs(){return getSharedPreferences("songs",0);}
  String folder(){return prefs().getString("dest","");}
  void chooseFolder(){
-  new AlertDialog.Builder(this).setTitle("음악을 복사할 위치").setMessage("원본은 그대로 유지됩니다. 앱 기본 폴더의 복사본은 앱을 삭제하면 함께 지워집니다.")
+  new AlertDialog.Builder(this).setTitle("저장 및 자동 검색 폴더").setMessage("선택한 폴더의 음악과 영상을 기본 목록에 자동으로 추가합니다. 앱 기본 폴더의 복사본은 앱을 삭제하면 함께 지워집니다.")
    .setPositiveButton("폴더 직접 선택",(a,b)->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(67),6))
    .setNeutralButton("앱 기본 폴더",(a,b)->prefs().edit().remove("dest").apply()).setNegativeButton("취소",null).show();
  }
  void pick(){
   if(p==null||!p.progress.isEmpty())return;
-  startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),5);}
+  startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*"}).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),5);}
  protected void onActivityResult(int req,int result,Intent data){
   super.onActivityResult(req,result,data);
   if(result!=RESULT_OK||data==null||p==null)return;
@@ -104,7 +119,7 @@ public class Main extends Activity implements ServiceConnection {
    if(tree==null)return;
    try{
     getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-    prefs().edit().putString("dest",tree.toString()).apply();
+    prefs().edit().putString("dest",tree.toString()).apply();refresh();
    }catch(SecurityException e){Toast.makeText(this,"폴더에 접근할 수 없습니다",Toast.LENGTH_LONG).show();}
    return;
   }
@@ -121,12 +136,22 @@ public class Main extends Activity implements ServiceConnection {
  void url(){
   LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(d(22),d(12),d(22),0);
   EditText link=new EditText(this),name=new EditText(this);link.setHint("https://…/music.mp3");link.setSingleLine();name.setHint("곡 또는 방송 이름 (선택)");name.setSingleLine();form.addView(link);form.addView(name);
-  AlertDialog a=new AlertDialog.Builder(this).setTitle("스트리밍 추가").setMessage("음원이나 라디오의 직접 재생 주소를 입력하세요.").setView(form).setNegativeButton("취소",null).setPositiveButton("추가",null).show();
-  a.getButton(-1).setOnClickListener(v->{
+  AlertDialog a=new AlertDialog.Builder(this).setTitle("다운로드 및 스트리밍").setMessage("저장 권한이 있는 MP4·MP3·M4A 직접 주소를 입력하세요. 유튜브 시청 링크는 지원하지 않습니다. 곡 이름은 스트리밍에만 적용됩니다.").setView(form).setNegativeButton("취소",null).setNeutralButton("스트리밍",null).setPositiveButton("저장",null).show();
+  a.getButton(-3).setOnClickListener(v->{
    String s=link.getText().toString().trim(),t=name.getText().toString().trim();Uri u=Uri.parse(s);
-   if(!s.startsWith("https://")||TextUtils.isEmpty(u.getHost())||s.contains(" ")){link.setError("HTTPS 주소를 확인하세요");return;}
+   if(!validLink(u)){link.setError("직접 재생 주소를 확인하세요");return;}
    if(p!=null){p.list.add(new Player.Song(t.isEmpty()?u.getHost():t,s));added(p.list.size()-1);}a.dismiss();
   });
+  a.getButton(-1).setOnClickListener(v->{
+   String s=link.getText().toString().trim(),t=name.getText().toString().trim();Uri u=Uri.parse(s);
+   if(!validLink(u)){link.setError("HTTPS 파일 주소가 필요합니다");return;}
+   if(p==null||!p.progress.isEmpty()){link.setError("진행 중인 복사가 끝나면 다시 시도하세요");return;}
+   p.importFiles(new ArrayList<>(Collections.singletonList(u)),folder());a.dismiss();
+  });
+ }
+ boolean validLink(Uri u){
+  String host=u.getHost();
+  return "https".equals(u.getScheme())&&!TextUtils.isEmpty(host)&&!u.toString().contains(" ")&&!host.matches("(?i)(.*[.])?(youtube[.]com|youtu[.]be|youtube-nocookie[.]com)");
  }
  void drawList(){
   rows.removeAllViews();last=p.index;count.setText("기본 재생목록   "+p.list.size());
@@ -139,7 +164,7 @@ public class Main extends Activity implements ServiceConnection {
    label(row,s.uri.startsWith("https:")?"온라인":"파일",12,gray,60,false);
    button(row,android.R.drawable.ic_menu_delete,"목록에서 삭제",48,()->{
     if(p.index==i){p.finishSong("재생할 곡을 선택하세요");p.index=-1;}else if(p.index>i)p.index--;
-    p.list.remove(i);p.save();last=-2;render();
+    p.hide(s);p.list.remove(i);p.save();last=-2;render();
    });
   }
  }
@@ -171,7 +196,10 @@ public class Main extends Activity implements ServiceConnection {
  }
  protected void onResume(){
   super.onResume();isResumedForPlayback=true;
-  startIfIdle();
+  refresh();
+ }
+ void refresh(){
+  if(p!=null&&isResumedForPlayback)p.scan(folder(),()->{if(!isDestroyed())startIfIdle();});
  }
  void startIfIdle(){
   if(!launchPending||p==null||!isResumedForPlayback)return;
@@ -185,9 +213,9 @@ public class Main extends Activity implements ServiceConnection {
  public void onServiceConnected(ComponentName n,IBinder b){
   p=((Player.Local)b).get();
   last=-2;
-  startIfIdle();
+  refresh();
   render();
  }
  public void onServiceDisconnected(ComponentName n){p=null;}
- protected void onDestroy(){unbindService(this);super.onDestroy();}
+ protected void onDestroy(){if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
 }
