@@ -2,118 +2,176 @@ package kr.moonwave.music;
 import android.graphics.*;
 import android.view.*;
 import android.widget.*;
-import android.webkit.*;
 import android.net.Uri;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.*;
+import androidx.media3.datasource.*;
+import androidx.media3.ui.PlayerView;
+import com.yausername.youtubedl_android.*;
+import java.util.*;
+import java.util.concurrent.*;
 
 final class Modes {
  final Main a;
  final ScrollView music;
- final LinearLayout video;
- final TextView left,right,download;
- WebView web;
- View full;
- WebChromeClient.CustomViewCallback callback;
- boolean showing;
+ final LinearLayout video,tabs,tools;
+ final TextView left,right,download,status;
+ EditText input;
+ final ListView list;
+ final PlayerView screen;
+ final ExecutorService images=Executors.newFixedThreadPool(3);
+ final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<>(30);
+ ExoPlayer player;
+ Tube.Clip clip;
+ boolean showing,full,started;
+ int searchId,playId;
+ String term="";
  Modes(Main a,ScrollView music){
   this.a=a;this.music=music;
   LinearLayout frame=new LinearLayout(a);
-  frame.setOrientation(LinearLayout.VERTICAL);frame.setBackgroundColor(a.bg);
-  a.setContentView(frame);
-  LinearLayout tabs=a.line(frame,false);
-  tabs.setPadding(a.d(14),a.d(8),a.d(14),a.d(8));
-  left=a.label(tabs,"음악",16,a.mint,46,true);
-  right=a.label(tabs,"영상",16,a.mint,46,true);
+  frame.setOrientation(1);frame.setBackgroundColor(a.bg);a.setContentView(frame);
+  tabs=a.line(frame,false);tabs.setPadding(a.d(12),a.d(6),a.d(12),a.d(6));
+  left=a.label(tabs,"음악",16,a.mint,44,true);
+  right=a.label(tabs,"영상",16,a.mint,44,true);
   left.setOnClickListener(v->select(false));
-  right.setOnClickListener(v->{if(showing)web.loadUrl("https://m.youtube.com/");else select(true);});
+  right.setOnClickListener(v->{if(showing){close();input.setText("");search("");}else select(true);});
   frame.addView(music,new LinearLayout.LayoutParams(-1,0,1));
-  video=new LinearLayout(a);video.setOrientation(LinearLayout.VERTICAL);
+  video=new LinearLayout(a);video.setOrientation(1);
   frame.addView(video,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout bottom=a.line(video,false);
-  bottom.setPadding(a.d(12),a.d(8),a.d(12),a.d(8));
-  download=a.label(bottom,"영상을 선택하세요",15,a.bg,50,true);
+  tools=a.line(video,false);tools.setPadding(a.d(12),0,a.d(12),0);
+  input=new EditText(a);input.setHint("YouTube 검색");input.setSingleLine();
+  input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+  tools.addView(input,new LinearLayout.LayoutParams(0,a.d(50),1));
+  TextView go=a.label(tools,"  검색  ",16,a.mint,48,false);
+  go.setOnClickListener(v->{close();search(input.getText().toString().trim());});
+  input.setOnEditorActionListener((t,i,e)->go.performClick());
+  screen=new PlayerView(a);screen.setVisibility(View.GONE);video.addView(screen,-1,a.d(210));
+  screen.setFullscreenButtonClickListener(b->expand(b));
+  LinearLayout info=a.line(video,false);
+  status=a.label(info,"",13,a.mint,44,true);status.setPadding(a.d(12),0,a.d(8),0);
+  list=new ListView(a);list.setDividerHeight(0);
+  video.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout bottom=a.line(video,false);bottom.setPadding(a.d(12),a.d(4),a.d(12),a.d(8));
+  download=a.label(bottom,"",15,a.bg,46,true);
   download.setGravity(Gravity.CENTER);download.setBackground(a.shape(a.mint,16));
-  download.setOnClickListener(v->{
-   String id=current();
-   if(id==null||a.p==null||!a.p.progress.isEmpty())return;
-   a.p.downloadVideo(new Tube.Clip(id,id,""),a.folder());
-   update();
-  });
+  download.setOnClickListener(v->{if(clip!=null&&a.p!=null&&a.p.progress.isEmpty()){a.p.downloadVideo(clip,a.folder());update();}});
   select(false);
+ }
+ void expand(boolean b){
+  full=b;
+  for(View v:new View[]{tabs,tools,list})v.setVisibility(b?View.GONE:View.VISIBLE);
+  screen.setLayoutParams(new LinearLayout.LayoutParams(-1,b?0:a.d(210),b?1:0));
  }
  void style(TextView t,boolean active){
   t.setGravity(Gravity.CENTER);t.setTextColor(active?a.bg:a.mint);
   t.setBackground(a.shape(active?a.mint:a.bg,16));t.setSelected(active);
  }
  void select(boolean open){
-  showing=open;
-  style(left,!open);style(right,open);
-  music.setVisibility(open?View.GONE:View.VISIBLE);
-  video.setVisibility(open?View.VISIBLE:View.GONE);
+  showing=open;style(left,!open);style(right,open);
+  music.setVisibility(open?View.GONE:View.VISIBLE);video.setVisibility(open?View.VISIBLE:View.GONE);
   if(open){
-   a.launchPending=false;
-   if(a.p!=null)a.p.pause();
-   if(web==null)init();
-   web.onResume();update();
+   a.launchPending=false;if(a.p!=null)a.p.pause();
+   if(!started)search("");update();
   }else pause();
  }
- void init(){
-  web=new WebView(a);
-  web.setBackgroundColor(a.bg);
-  video.addView(web,0,new LinearLayout.LayoutParams(-1,0,1));
-  WebSettings settings=web.getSettings();
-  settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
-  settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
-  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-  web.setWebViewClient(new WebViewClient(){
-   public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){
-    if(!req.isForMainFrame())return false;
-    Uri u=req.getUrl();
-    if(!"https".equals(u.getScheme()))return true;
-    String host=u.getHost();
-    if(host!=null&&(host.equals("youtube.com")||host.endsWith(".youtube.com")||host.equals("youtu.be")||host.equals("consent.google.com")))return false;
-    if(req.hasGesture())try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,u));}catch(android.content.ActivityNotFoundException ignored){}
-    return true;
-   }
-   public void doUpdateVisitedHistory(WebView w,String url,boolean reload){update();}
-  });
-  web.setWebChromeClient(new WebChromeClient(){
-   public void onShowCustomView(View view,CustomViewCallback cb){
-    if(full!=null){cb.onCustomViewHidden();return;}
-    full=view;callback=cb;
-    a.addContentView(full,new ViewGroup.LayoutParams(-1,-1));
-   }
-   public void onHideCustomView(){exitFull();}
-  });
-  web.loadUrl("https://m.youtube.com/");
+ void message(String text,Runnable action){
+  status.setText(text);status.setOnClickListener(action==null?null:v->action.run());
  }
- String current(){return web==null||web.getUrl()==null?null:VideoLink.id(web.getUrl());}
+ void search(String query){
+  term=query;started=true;int key=++searchId;
+  a.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
+  message("영상을 찾는 중…",null);
+  new Thread(()->{
+   try{
+    List<Tube.Clip> found=Tube.search(a.getApplicationContext(),query.isEmpty()?"인기 음악 뮤직비디오":query);
+    a.runOnUiThread(()->{
+     if(key!=searchId)return;
+     list.setAdapter(new BaseAdapter(){
+      public int getCount(){return found.size();}
+      public Object getItem(int i){return found.get(i);}
+      public long getItemId(int i){return i;}
+      public View getView(int i,View old,ViewGroup group){
+       Tube.Clip c=found.get(i);
+       LinearLayout row=new LinearLayout(a);row.setGravity(Gravity.CENTER_VERTICAL);
+       row.setPadding(a.d(12),a.d(8),a.d(12),a.d(8));
+       ImageView thumb=new ImageView(a);thumb.setBackgroundColor(a.card);
+       thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);row.addView(thumb,a.d(132),a.d(76));
+       thumbnail(c.id,thumb);
+       LinearLayout lines=a.line(row,true);lines.setPadding(a.d(10),0,0,0);
+       TextView name=a.label(lines,c.title,14,Color.WHITE,56,false);
+       name.setSingleLine(false);name.setMaxLines(3);
+       a.label(lines,c.author,12,a.gray,22,false);
+       return row;
+      }
+     });
+     list.setOnItemClickListener((parent,row,i,id)->play(found.get(i)));
+     if(clip==null)message(found.isEmpty()?"검색 결과 없음":query.isEmpty()?"음악 홈  ·  뮤직비디오":"검색 결과  "+found.size(),null);
+    });
+   }catch(Exception e){a.runOnUiThread(()->{if(key==searchId&&clip==null)message("검색 연결 실패  ·  눌러서 다시 시도",()->search(query));});}
+  },"feed").start();
+ }
+ void thumbnail(String id,ImageView view){
+  Bitmap hit=cache.get(id);if(hit!=null){view.setImageBitmap(hit);return;}
+  if(images.isShutdown())return;
+  images.execute(()->{
+   try{
+    java.net.URLConnection c=new java.net.URL("https://i.ytimg.com/vi/"+id+"/mqdefault.jpg").openConnection();
+    c.setConnectTimeout(5000);c.setReadTimeout(6000);
+    try(java.io.InputStream in=c.getInputStream()){
+     Bitmap bitmap=BitmapFactory.decodeStream(in);
+     if(bitmap!=null){cache.put(id,bitmap);a.runOnUiThread(()->view.setImageBitmap(bitmap));}
+    }
+   }catch(Exception ignored){}
+  });
+ }
+ void play(Tube.Clip c){
+  release();clip=c;int key=playId;searchId++;
+  if(a.p!=null)a.p.pause();
+  screen.setVisibility(View.VISIBLE);message("영상 연결 중…",null);update();
+  new Thread(()->{
+   try{
+    YoutubeDLRequest r=Tube.request(a.getApplicationContext(),VideoLink.watch(c.id));
+    r.addOption("-f","bv[protocol=https][ext=mp4][vcodec^=avc][height<=720]+ba[protocol=https][ext=m4a]/b[protocol=https][ext=mp4]").addOption("-g");
+    String[] urls=YoutubeDL.getInstance().execute(r,null,null).getOut().trim().split("\\r?\\n");
+    if(urls.length>2)throw new IllegalArgumentException();
+    for(String u:urls)if(!u.startsWith("https://"))throw new IllegalArgumentException();
+    a.runOnUiThread(()->{
+     if(key!=playId)return;
+     player=new ExoPlayer.Builder(a).build();
+     player.setAudioAttributes(AudioAttributes.DEFAULT,true);
+     screen.setPlayer(player);
+     player.addListener(new androidx.media3.common.Player.Listener(){
+      public void onPlayerError(PlaybackException e){failed(key,c);}
+      public void onPlaybackStateChanged(int state){
+       if(key==playId&&state==androidx.media3.common.Player.STATE_READY)message(c.title,null);
+      }
+     });
+     ProgressiveMediaSource.Factory f=new ProgressiveMediaSource.Factory(new DefaultHttpDataSource.Factory().setConnectTimeoutMs(12000).setReadTimeoutMs(20000));
+     MediaSource source=f.createMediaSource(MediaItem.fromUri(urls[0]));
+     if(urls.length==2)source=new MergingMediaSource(source,f.createMediaSource(MediaItem.fromUri(urls[1])));
+     player.setMediaSource(source);player.prepare();
+     if(showing&&a.isResumedForPlayback)player.play();
+    });
+   }catch(Exception e){a.runOnUiThread(()->failed(key,c));}
+  },"playback").start();
+ }
+ void failed(int key,Tube.Clip c){
+  if(key==playId)message("영상 연결 실패  ·  눌러서 다시 시도",()->play(c));
+ }
  void update(){
-  if(!showing||web==null)return;
-  String id=current();
-  String progress=a.p==null?"연결 중…":a.p.progress;
-  boolean enabled=id!=null&&progress.isEmpty();
-  download.setEnabled(enabled);download.setAlpha(enabled?1f:.65f);
-  download.setText(!progress.isEmpty()?progress:id==null?"영상을 선택하면 다운로드할 수 있어요":"현재 영상 다운로드  ·  MP4");
+  if(!showing)return;
+  String busy=a.p==null?"연결 중…":a.p.progress;
+  download.setEnabled(clip!=null&&busy.isEmpty());download.setAlpha(download.isEnabled()?1f:.6f);
+  download.setText(!busy.isEmpty()?busy:clip==null?"영상을 선택하세요":"현재 영상 다운로드  ·  MP4");
  }
- void exitFull(){
-  if(full==null)return;
-  View old=full;full=null;
-  if(old.getParent()!=null)((ViewGroup)old.getParent()).removeView(old);
-  callback.onCustomViewHidden();
- }
+ void release(){playId++;screen.setPlayer(null);if(player!=null){player.release();player=null;}}
+ void close(){release();clip=null;expand(false);screen.setVisibility(View.GONE);message(term.isEmpty()?"음악 홈":"검색 결과",null);update();}
  boolean back(){
   if(!showing)return false;
-  if(full!=null)exitFull();
-  else if(web.canGoBack())web.goBack();else select(false);
+  if(full)expand(false);else if(clip!=null)close();else if(!term.isEmpty()){input.setText("");search("");}else select(false);
   return true;
  }
- void pause(){
-  if(web==null)return;
-  web.evaluateJavascript("document.querySelectorAll('video,audio').forEach(e=>e.pause())",null);
-  web.onPause();
- }
- void destroy(){
-  exitFull();
-  if(web!=null){video.removeView(web);web.destroy();}
- }
+ void pause(){if(player!=null)player.pause();}
+ void destroy(){searchId++;release();images.shutdownNow();}
 }

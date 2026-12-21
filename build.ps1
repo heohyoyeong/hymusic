@@ -18,10 +18,10 @@ if($Release){
  $dir="$env:LOCALAPPDATA\HyMusic\Signing"
  $env:HY_SIGN=[Net.NetworkCredential]::new('',(Import-Clixml "$dir\pass.xml")).Password
  try {
-  apksigner.bat sign --ks "$dir\release.p12" --ks-pass env:HY_SIGN --out HyMusic-0.6.apk build/outputs/apk/release/HyMusic-release-unsigned.apk
+  apksigner.bat sign --ks "$dir\release.p12" --ks-pass env:HY_SIGN --out HyMusic-0.7.apk build/outputs/apk/release/HyMusic-release-unsigned.apk
   if($LASTEXITCODE){throw 'Signing failed'}
  }finally{$env:HY_SIGN=$null}
- apksigner.bat verify --print-certs HyMusic-0.6.apk
+ apksigner.bat verify --print-certs HyMusic-0.7.apk
  if($LASTEXITCODE){throw 'Verify failed'}
 }else{
  & $g assembleDebug --console=plain

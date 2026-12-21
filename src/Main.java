@@ -261,7 +261,7 @@ public class Main extends Activity implements ServiceConnection {
   if(Intent.ACTION_MAIN.equals(intent.getAction()))launchPending=true;
  }
  protected void onResume(){
-  super.onResume();isResumedForPlayback=true;if(modes.showing)modes.web.onResume();
+  super.onResume();isResumedForPlayback=true;
   refresh();
  }
  void refresh(){
