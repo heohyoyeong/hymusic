@@ -4,3 +4,7 @@ build/
 Moonwave-source.zip
 *.jks
 *.keystore
+
+.gradle/
+local.properties
+*.p12

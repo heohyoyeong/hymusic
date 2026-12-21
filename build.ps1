@@ -1,31 +1,29 @@
+param([switch]$Release)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$bt="$env:ANDROID_HOME\build-tools\34.0.0"
-$jar="$env:ANDROID_HOME\platforms\android-34\android.jar"
-$env:Path="$env:JAVA_HOME\bin;$bt;$env:Path"
-function Check-BuildStep { if($LASTEXITCODE){throw "Build failed $LASTEXITCODE"} }
-New-Item -Force -ItemType Directory build/classes | Out-Null
-
-
-aapt package -f -M AndroidManifest.xml -S res -I $jar -F build/raw.apk
-Check-BuildStep
-javac -encoding UTF-8 -source 8 -target 8 -classpath $jar -d build/classes src/Main.java src/Player.java src/Order.java src/Importer.java
-Check-BuildStep
-jar cf build/code.jar -C build/classes .
-Check-BuildStep
-d8.bat --lib $jar --min-api 26 --output build build/code.jar
-Check-BuildStep
-Push-Location build
-aapt add raw.apk classes.dex
-Check-BuildStep
-Pop-Location
-zipalign -f 4 build/raw.apk build/aligned.apk
-Check-BuildStep
-if(!(Test-Path build/test.jks)){
-keytool -genkeypair -keystore build/test.jks -storepass android -keypass android -alias test -keyalg RSA -validity 3650 -dname CN=Moonwave
-Check-BuildStep
+$env:Path="$env:JAVA_HOME\bin;$env:ANDROID_HOME\build-tools\34.0.0;$env:Path"
+$g=(Get-Command gradle.bat -ErrorAction SilentlyContinue).Source
+if(!$g){$g=(Get-ChildItem "$HOME\.gradle\wrapper\dists\gradle-8.9-bin" -Recurse -Filter gradle.bat | Select-Object -First 1).FullName}
+if(!$g){throw 'Gradle 8.9 required'}
+$engine='build/yt-dlp'
+New-Item -Force -ItemType Directory build/engine/raw | Out-Null
+if(!(Test-Path $engine)){
+ Invoke-WebRequest 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp' -OutFile $engine
 }
-apksigner.bat sign --ks build/test.jks --ks-pass pass:android --out HyMusic.apk build/aligned.apk
-Check-BuildStep
-apksigner.bat verify --verbose HyMusic.apk
-Check-BuildStep
+if((Get-FileHash $engine).Hash -ne '64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf'){throw 'Engine hash mismatch'}
+Copy-Item $engine build/engine/raw/ytdlp -Force
+if($Release){
+ & $g assembleRelease -x lintVitalRelease --console=plain
+ if($LASTEXITCODE){throw 'Release build failed'}
+ $dir="$env:LOCALAPPDATA\HyMusic\Signing"
+ $env:HY_SIGN=[Net.NetworkCredential]::new('',(Import-Clixml "$dir\pass.xml")).Password
+ try {
+  apksigner.bat sign --ks "$dir\release.p12" --ks-pass env:HY_SIGN --out HyMusic-0.5.apk build/outputs/apk/release/HyMusic-release-unsigned.apk
+  if($LASTEXITCODE){throw 'Signing failed'}
+ }finally{$env:HY_SIGN=$null}
+ apksigner.bat verify --print-certs HyMusic-0.5.apk
+ if($LASTEXITCODE){throw 'Verify failed'}
+}else{
+ & $g assembleDebug --console=plain
+ if($LASTEXITCODE){throw 'Debug build failed'}
+}

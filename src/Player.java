@@ -55,6 +55,43 @@ public class Player extends Service {
   hidden.add(song.uri);
   prefs.edit().putStringSet("hidden",hidden).apply();
  }
+ void downloadVideo(Tube.Clip clip,String folder){
+  if(!progress.isEmpty())return;
+  for(Song song:list)if(song.title!=null&&song.title.endsWith("["+clip.id+"].mp4")){
+   android.widget.Toast.makeText(this,"이미 기본 목록에 있는 영상입니다",0).show();return;
+  }
+  startService(new Intent(this,Player.class));
+  progress="YouTube 영상과 소리 받는 중…";
+  showTransfer();
+  Handler main=new Handler(Looper.getMainLooper());
+  new Thread(()->{
+   try{
+    Song video=Tube.download(this,clip,folder);
+    main.post(()->{
+     list.add(video);save();transferComplete("MP4 저장 완료 · 기본 목록에 추가했습니다");
+    });
+   }catch(Exception error){
+    String step=progress;
+    main.post(()->transferComplete(step.startsWith("선택")?"저장 실패 · 폴더 권한과 여유 공간을 확인하세요":
+     step.startsWith("영상과")?"영상 병합 실패 · 공간이나 파일 형식을 확인하세요":"다운로드 실패 · 영상 공개 상태, 지원 화질, 인터넷 연결을 확인하세요"));
+   }
+  },"video-download").start();
+ }
+ void showTransfer(){
+  Notification note=new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.stat_sys_download)
+    .setContentTitle("HyMusic · MP4 저장").setContentText(progress).setOngoing(true)
+    .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE)).build();
+  if(mp==null){
+   if(Build.VERSION.SDK_INT>=29)startForeground(2,note,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+   else startForeground(2,note);
+  }else update();
+ }
+ void transferComplete(String message){
+  progress="";
+  android.widget.Toast.makeText(this,message,1).show();
+  if(mp==null){status=message;stopForeground(true);stopSelf();}
+  else update();
+ }
  void importFiles(ArrayList<Uri> files,String folder){
   if(!progress.isEmpty()||files.isEmpty())return;
   startService(new Intent(this,Player.class));
@@ -172,7 +209,7 @@ public class Player extends Service {
   ready=playing=resume=false;
  }
  void finishSong(String s){
-  release();status=s;session.setActive(false);stopForeground(true);if(progress.isEmpty())stopSelf();
+  release();status=s;session.setActive(false);if(progress.isEmpty()){stopForeground(true);stopSelf();}else showTransfer();
  }
  PendingIntent action(String s){return PendingIntent.getService(this,0,new Intent(this,Player.class).setAction(s),PendingIntent.FLAG_IMMUTABLE);}
  public int onStartCommand(Intent i,int flags,int id){
@@ -189,13 +226,15 @@ public class Player extends Service {
   session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_STOP)
    .setState(!ready?PlaybackState.STATE_BUFFERING:playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,ready?mp.getCurrentPosition():0,playing?1:0).build());
   session.setActive(true);
-  startForeground(1,new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
+  Notification playbackNote=new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
    .setContentTitle(t).setContentText(status).setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class),PendingIntent.FLAG_IMMUTABLE))
    .addAction(android.R.drawable.ic_media_previous,"이전",action("prev"))
    .addAction(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,playing?"정지":"재생",action("toggle"))
    .addAction(android.R.drawable.ic_media_next,"다음",action("next"))
    .addAction(android.R.drawable.ic_menu_close_clear_cancel,"종료",action("stop"))
-   .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).build());
+   .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).build();
+  if(Build.VERSION.SDK_INT>=29)startForeground(1,playbackNote,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK|(progress.isEmpty()?0:android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC));
+  else startForeground(1,playbackNote);
  }
  public void onDestroy(){release();unregisterReceiver(noisy);session.release();super.onDestroy();}
 }
