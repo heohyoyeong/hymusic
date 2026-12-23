@@ -25,7 +25,7 @@ final class Modes {
  ExoPlayer player;
  Tube.Clip clip;
  boolean showing,full,started;
- int searchId,playId;
+ volatile int searchId; int playId;
  String term="";
  Modes(Main a,ScrollView music){
   this.a=a;this.music=music;
@@ -49,7 +49,7 @@ final class Modes {
   screen=new PlayerView(a);screen.setVisibility(View.GONE);video.addView(screen,-1,a.d(210));
   screen.setFullscreenButtonClickListener(b->expand(b));
   LinearLayout info=a.line(video,false);
-  status=a.label(info,"",13,a.mint,44,true);status.setPadding(a.d(12),0,a.d(8),0);
+  status=a.label(info,"",13,a.mint,44,true);status.setSingleLine(false);status.setMaxLines(2);status.setPadding(a.d(12),0,a.d(8),0);
   list=new ListView(a);list.setDividerHeight(0);
   video.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.line(video,false);bottom.setPadding(a.d(12),a.d(4),a.d(12),a.d(8));
@@ -78,15 +78,57 @@ final class Modes {
  void message(String text,Runnable action){
   status.setText(text);status.setOnClickListener(action==null?null:v->action.run());
  }
+ void retryMessage(String query,String code,boolean cached){
+  String tip;
+  if(code.contains("DNS"))tip="서버 주소 확인 실패";
+  else if(code.contains("TLS"))tip="보안 연결 실패";
+  else if(code.contains("429"))tip="요청 한도 초과";
+  else if(code.contains("403"))tip="접근 거부";
+  else if(code.contains("TIME"))tip="응답 시간 초과";
+  else if(code.contains("NET"))tip="연결 끊김";
+  else if(code.contains("DATA"))tip="응답 형식 오류";
+  else if(code.contains("CHECK"))tip="추가 확인 필요";
+  else if(code.contains("REDIR"))tip="페이지 이동 요청";
+  else tip="검색 실패";
+  message(tip+" ["+code+"]"+(cached?" · 이전 홈":"")+" · 재시도",()->search(query));
+ }
  void search(String query){
   term=query;started=true;int key=++searchId;
   a.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
+  if(query.length()>500||(query.contains("://")&&VideoLink.id(query)==null)){
+   message("검색어나 YouTube 영상 주소를 확인하세요",null);return;
+  }
+  list.setAdapter(null);
   message("영상을 찾는 중…",null);
+  String keywords=query.isEmpty()?"인기 음악 뮤직비디오":query;
   new Thread(()->{
+   List<VideoSearch.Item> items;
+   String failure=null;
    try{
-    List<Tube.Clip> found=Tube.search(a.getApplicationContext(),query.isEmpty()?"인기 음악 뮤직비디오":query);
-    a.runOnUiThread(()->{
+    items=VideoSearch.lookup(()->{
+     List<VideoSearch.Item> hits=new ArrayList<>();
+     for(Tube.Clip c:Tube.search(a.getApplicationContext(),keywords))
+      hits.add(new VideoSearch.Item(c.id,c.title,c.author));
+     return hits;
+    },()->{
+     if(key!=searchId)throw new InterruptedException();
+     a.runOnUiThread(()->{if(key==searchId)message("다른 방식으로 다시 검색 중…",null);});
+     return VideoSearch.page(keywords);
+    });
+   }catch(VideoSearch.Failure e){
+    failure=e.reason;
+    items=query.isEmpty()?VideoSearch.decode(a.prefs().getString("lastVideoHome","[]")):Collections.emptyList();
+   }
+   List<Tube.Clip> found=new ArrayList<>();
+   for(VideoSearch.Item hit:items)found.add(new Tube.Clip(hit.id,hit.title,hit.author));
+   String error=failure;
+   String home=query.isEmpty()&&error==null&&!items.isEmpty()?VideoSearch.encode(items):null;
+   a.runOnUiThread(()->{
      if(key!=searchId)return;
+     if(home!=null)a.prefs().edit().putString("lastVideoHome",home).apply();
+     if(error!=null)retryMessage(query,error,!found.isEmpty());
+     if(error!=null&&found.isEmpty())return;
+
      list.setAdapter(new BaseAdapter(){
       public int getCount(){return found.size();}
       public Object getItem(int i){return found.get(i);}
@@ -106,9 +148,8 @@ final class Modes {
       }
      });
      list.setOnItemClickListener((parent,row,i,id)->play(found.get(i)));
-     if(clip==null)message(found.isEmpty()?"검색 결과 없음":query.isEmpty()?"음악 홈  ·  뮤직비디오":"검색 결과  "+found.size(),null);
+     if(error==null&&clip==null)message(found.isEmpty()?"검색 결과 없음":query.isEmpty()?"음악 홈  ·  뮤직비디오":"검색 결과  "+found.size(),null);
     });
-   }catch(Exception e){a.runOnUiThread(()->{if(key==searchId&&clip==null)message("검색 연결 실패  ·  눌러서 다시 시도",()->search(query));});}
   },"feed").start();
  }
  void thumbnail(String id,ImageView view){

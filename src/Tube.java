@@ -15,9 +15,10 @@ final class Tube {
  }
  static YoutubeDLRequest request(Context ctx,String target)throws Exception{
   YoutubeDL.getInstance().init(ctx.getApplicationContext());
+  boolean search=target.startsWith("ytsearch");
   return new YoutubeDLRequest(target).addOption("--ignore-config")
-   .addOption("--socket-timeout",15).addOption("--retries",2)
-   .addOption("--extractor-retries",1).addOption("--no-playlist");
+   .addOption("--socket-timeout",search?7:15).addOption("--retries",search?0:2)
+   .addOption("--extractor-retries",search?0:1).addOption("--no-playlist");
  }
  static List<Clip> search(Context ctx,String query)throws Exception{
   String id=VideoLink.id(query);
