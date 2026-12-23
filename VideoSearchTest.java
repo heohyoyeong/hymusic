@@ -19,6 +19,23 @@ public class VideoSearchTest {
   require(VideoSearch.decode("bad").isEmpty());
   require(VideoSearch.decode(VideoSearch.encode(results)).get(0).title.equals("음악"));
   System.out.println("9 search checks passed");
+  java.util.concurrent.CountDownLatch stopped=new java.util.concurrent.CountDownLatch(1);
+  VideoSearch.Source stuck=()->{
+   try{Thread.sleep(6000);return results;}finally{stopped.countDown();}
+  };
+  long start=System.nanoTime();
+  require(VideoSearch.lookup(stuck,ok,60,1500)==results);
+  require((System.nanoTime()-start)/1000000<1400);
+  require(stopped.await(1,java.util.concurrent.TimeUnit.SECONDS));
+  start=System.nanoTime();
+  try{VideoSearch.lookup(stuck,stuck,40,200);throw new AssertionError();}
+  catch(VideoSearch.Failure e){require("TIME/TIME".equals(e.reason));}
+  long ms=(System.nanoTime()-start)/1000000;
+  require(ms>=175&&ms<1200);
+  require(VideoSearch.lookup(()->{Thread.sleep(120);return results;},timeout,20,1000)==results);
+  try{VideoSearch.lookup(timeout,stuck,40,180);throw new AssertionError();}
+  catch(VideoSearch.Failure e){require("TIME/TIME".equals(e.reason));}
+  System.out.println("7 deadline and cancellation checks passed");
   if(args.length>0&&args[0].equals("--live")){
    List<VideoSearch.Item> hits=VideoSearch.lookup(timeout,()->VideoSearch.page("인기 음악 뮤직비디오"));
    require(!hits.isEmpty()); System.out.println("HTTP fallback results: "+hits.size());

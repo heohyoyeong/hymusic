@@ -92,42 +92,83 @@ final class Modes {
   else tip="검색 실패";
   message(tip+" ["+code+"]"+(cached?" · 이전 홈":"")+" · 재시도",()->search(query));
  }
+ Thread feed;
+ final android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+ Runnable countdown;
+ void cancelFeed(){
+  searchId++;
+  if(countdown!=null)ui.removeCallbacks(countdown);
+  countdown=null;
+  if(feed!=null)feed.interrupt();
+  feed=null;
+ }
  void search(String query){
-  term=query;started=true;int key=++searchId;
+  cancelFeed();
+  term=query;started=true;int key=searchId;
   a.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
-  if(query.length()>500||(query.contains("://")&&VideoLink.id(query)==null)){
+  String direct=VideoLink.id(query);
+  if(query.length()>500||(query.contains("://")&&direct==null)){
    message("검색어나 YouTube 영상 주소를 확인하세요",null);return;
   }
   list.setAdapter(null);
-  message("영상을 찾는 중…",null);
+  if(direct!=null){
+   rows(Collections.singletonList(new Tube.Clip(direct,"YouTube · "+direct,"")));
+   message("영상을 선택하세요",null);return;
+  }
+  List<Tube.Clip> saved=query.isEmpty()?convert(VideoSearch.decode(a.prefs().getString("lastVideoHome","[]"))):Collections.emptyList();
+  boolean cached=!saved.isEmpty();
+  if(cached)rows(saved);
   String keywords=query.isEmpty()?"인기 음악 뮤직비디오":query;
-  new Thread(()->{
-   List<VideoSearch.Item> items;
-   String failure=null;
-   try{
-    items=VideoSearch.lookup(()->{
-     List<VideoSearch.Item> hits=new ArrayList<>();
-     for(Tube.Clip c:Tube.search(a.getApplicationContext(),keywords))
-      hits.add(new VideoSearch.Item(c.id,c.title,c.author));
-     return hits;
-    },()->{
-     if(key!=searchId)throw new InterruptedException();
-     a.runOnUiThread(()->{if(key==searchId)message("다른 방식으로 다시 검색 중…",null);});
-     return VideoSearch.page(keywords);
+  long start=android.os.SystemClock.elapsedRealtime();
+  countdown=new Runnable(){
+   public void run(){
+    if(key!=searchId)return;
+    long elapsed=android.os.SystemClock.elapsedRealtime()-start;
+    if(elapsed>=VideoSearch.LIMIT_MS){
+     cancelFeed();
+     retryMessage(query,"TIME",cached);return;
+    }
+    String phase=elapsed<VideoSearch.SECOND_MS?"검색 중":"검색 응답 대기 중";
+    message((cached?"이전 홈 · ":"")+phase+" "+((VideoSearch.LIMIT_MS-elapsed+999)/1000)+"초 · 취소",()->{
+     cancelFeed();message("검색 취소됨 · 다시 검색",()->search(query));
     });
-   }catch(VideoSearch.Failure e){
-    failure=e.reason;
-    items=query.isEmpty()?VideoSearch.decode(a.prefs().getString("lastVideoHome","[]")):Collections.emptyList();
+    ui.postDelayed(this,Math.min(1000,VideoSearch.LIMIT_MS-elapsed));
    }
-   List<Tube.Clip> found=new ArrayList<>();
-   for(VideoSearch.Item hit:items)found.add(new Tube.Clip(hit.id,hit.title,hit.author));
-   String error=failure;
-   String home=query.isEmpty()&&error==null&&!items.isEmpty()?VideoSearch.encode(items):null;
-   a.runOnUiThread(()->{
+  };
+  countdown.run();
+  android.content.Context ctx=a.getApplicationContext();
+  feed=new Thread(()->{
+   try{
+    List<VideoSearch.Item> items=VideoSearch.lookup(()->VideoSearch.page(keywords),()->{
+     List<VideoSearch.Item> hits=new ArrayList<>();
+     for(Tube.Clip c:Tube.search(ctx,keywords))hits.add(new VideoSearch.Item(c.id,c.title,c.author));
+     return hits;
+    });
+    List<Tube.Clip> found=convert(items);
+    String home=query.isEmpty()&&!found.isEmpty()?VideoSearch.encode(items):null;
+    ui.post(()->{
      if(key!=searchId)return;
+     cancelFeed();
      if(home!=null)a.prefs().edit().putString("lastVideoHome",home).apply();
-     if(error!=null)retryMessage(query,error,!found.isEmpty());
-     if(error!=null&&found.isEmpty())return;
+     rows(found);
+     message(found.isEmpty()?"검색 결과 없음":query.isEmpty()?"음악 홈  ·  뮤직비디오":"검색 결과  "+found.size(),null);
+    });
+   }catch(Exception e){
+    String error=VideoSearch.reason(e);
+    ui.post(()->{
+     if(key!=searchId)return;
+     cancelFeed();retryMessage(query,error,cached);
+    });
+   }
+  },"feed");
+  feed.start();
+ }
+ static List<Tube.Clip> convert(List<VideoSearch.Item> items){
+  List<Tube.Clip> found=new ArrayList<>();
+  for(VideoSearch.Item hit:items)found.add(new Tube.Clip(hit.id,hit.title,hit.author));
+  return found;
+ }
+ void rows(List<Tube.Clip> found){
 
      list.setAdapter(new BaseAdapter(){
       public int getCount(){return found.size();}
@@ -148,9 +189,6 @@ final class Modes {
       }
      });
      list.setOnItemClickListener((parent,row,i,id)->play(found.get(i)));
-     if(error==null&&clip==null)message(found.isEmpty()?"검색 결과 없음":query.isEmpty()?"음악 홈  ·  뮤직비디오":"검색 결과  "+found.size(),null);
-    });
-  },"feed").start();
  }
  void thumbnail(String id,ImageView view){
   Bitmap hit=cache.get(id);if(hit!=null){view.setImageBitmap(hit);return;}
@@ -167,7 +205,7 @@ final class Modes {
   });
  }
  void play(Tube.Clip c){
-  release();clip=c;int key=playId;searchId++;
+  release();clip=c;int key=playId;cancelFeed();
   if(a.p!=null)a.p.pause();
   screen.setVisibility(View.VISIBLE);message("영상 연결 중…",null);update();
   new Thread(()->{
@@ -214,5 +252,5 @@ final class Modes {
   return true;
  }
  void pause(){if(player!=null)player.pause();}
- void destroy(){searchId++;release();images.shutdownNow();}
+ void destroy(){cancelFeed();release();images.shutdownNow();}
 }

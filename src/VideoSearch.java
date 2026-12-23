@@ -3,6 +3,7 @@ package kr.moonwave.music;
 import java.io.*;
 import java.net.*;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.regex.*;
 import javax.net.ssl.SSLException;
 import org.json.*;
@@ -39,19 +40,48 @@ final class VideoSearch {
   if(msg.contains("sign in")||msg.contains("captcha"))return "CHECK";
   return "ERR";
  }
+ static final int SECOND_MS=2000, LIMIT_MS=15000;
  static List<Item> lookup(Source primary,Source alternate)throws Failure{
-  String first;
-  try{
-   List<Item> result=primary.run();
-   if(!result.isEmpty())return result;
-   first="EMPTY";
-  }catch(Exception e){first=reason(e);}
-  try{
-   List<Item> result=alternate.run();
-   if(!result.isEmpty()||first.equals("EMPTY"))return result;
-  }catch(Exception e){throw new Failure(first+"/"+reason(e));}
-  throw new Failure(first+"/EMPTY");
+  return lookup(primary,alternate,SECOND_MS,LIMIT_MS);
  }
+ // Only the coordinator waits. An unresponsive provider cannot block the deadline.
+ static List<Item> lookup(Source primary,Source alternate,long delay,long limit)throws Failure{
+  long start=System.nanoTime();
+  long deadline=start+TimeUnit.MILLISECONDS.toNanos(limit);
+  ExecutorService pool=Executors.newFixedThreadPool(2);
+  CompletionService<List<Item>> finished=new ExecutorCompletionService<>(pool);
+  Future<List<Item>> first=finished.submit(primary::run),second=null;
+  String[] errors={"TIME","TIME"};
+  try{
+   int completed=0;
+   while(completed<2){
+    long now=System.nanoTime();
+    if(now>=deadline)break;
+    long next=second==null?Math.min(deadline,start+TimeUnit.MILLISECONDS.toNanos(delay)):deadline;
+    Future<List<Item>> ready=finished.poll(Math.max(0,next-now),TimeUnit.NANOSECONDS);
+    if(ready!=null){
+     int index=ready==first?0:1;
+     completed++;
+     try{
+      List<Item> result=ready.get();
+      if(!result.isEmpty())return result;
+      errors[index]="EMPTY";
+     }catch(ExecutionException e){errors[index]=reason(e.getCause());}
+    }
+    if(second==null)second=finished.submit(alternate::run);
+   }
+   if("EMPTY".equals(errors[0])&&"EMPTY".equals(errors[1]))return Collections.emptyList();
+   throw new Failure(errors[0]+"/"+errors[1]);
+  }catch(InterruptedException e){
+   Thread.currentThread().interrupt();
+   throw new Failure("CANCEL");
+  }finally{
+   first.cancel(true);
+   if(second!=null)second.cancel(true);
+   pool.shutdownNow();
+  }
+ }
+
  static List<Item> page(String query)throws Exception{
   URL url=new URL("https://www.youtube.com/results?search_query="+URLEncoder.encode(query,"UTF-8"));
   HttpURLConnection c=(HttpURLConnection)url.openConnection();
@@ -65,6 +95,7 @@ final class VideoSearch {
     StringBuilder html=new StringBuilder();
     char[] buf=new char[16384];
     for(int n;(n=reader.read(buf))!=-1;){
+     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
      html.append(buf,0,n);
      if(html.length()>6000000)throw new Failure("SIZE");
     }
