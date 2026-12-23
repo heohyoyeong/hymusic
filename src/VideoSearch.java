@@ -82,12 +82,13 @@ final class VideoSearch {
   }
  }
 
- static List<Item> page(String query)throws Exception{
-  URL url=new URL("https://www.youtube.com/results?search_query="+URLEncoder.encode(query,"UTF-8"));
+ static List<Item> page(String query)throws Exception{return page(query,false);}
+ static List<Item> page(String query,boolean mobile)throws Exception{
+  URL url=new URL("https://"+(mobile?"m":"www")+".youtube.com/results?search_query="+URLEncoder.encode(query,"UTF-8"));
   HttpURLConnection c=(HttpURLConnection)url.openConnection();
   c.setConnectTimeout(6500);c.setReadTimeout(9000);
   c.setInstanceFollowRedirects(false);
-  c.setRequestProperty("User-Agent","Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+  c.setRequestProperty("User-Agent",mobile?"Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
   try{
    int code=c.getResponseCode();
    if(code!=200)throw new Failure(code>=300&&code<400?"REDIR":Integer.toString(code));
@@ -117,11 +118,31 @@ final class VideoSearch {
  static List<Item> parse(String html)throws Exception{
   Matcher m=Pattern.compile("var\\s+ytInitialData\\s*=\\s*").matcher(html);
   if(!m.find())throw new Failure(html.contains("captcha")?"CHECK":"DATA");
-  Object data=new JSONTokener(html.substring(m.end())).nextValue();
+  String source=html.substring(m.end());
+  if(source.startsWith("'")){
+   // Mobile pages wrap the JSON in a quoted string. Decode escapes as data only.
+   StringBuilder decoded=new StringBuilder();
+   for(int i=1;i<source.length();i++){
+    char ch=source.charAt(i);
+    if(ch=='\'')break;
+    if(ch=='\\'&&i+1<source.length()){
+     ch=source.charAt(++i);
+     if(ch=='x'&&i+2<source.length()){
+      decoded.append((char)Integer.parseInt(source.substring(i+1,i+3),16));
+      i+=2;continue;
+     }
+     if(ch!='\\'&&ch!='\''&&ch!='/')decoded.append('\\');
+    }
+    decoded.append(ch);
+   }
+   source=decoded.toString();
+  }
+  Object data=new JSONTokener(source).nextValue();
   if(!(data instanceof JSONObject))throw new Failure("DATA");
-  JSONArray sections=((JSONObject)data).getJSONObject("contents")
-    .getJSONObject("twoColumnSearchResultsRenderer").getJSONObject("primaryContents")
-    .getJSONObject("sectionListRenderer").getJSONArray("contents");
+  JSONObject contents=((JSONObject)data).getJSONObject("contents");
+  if(contents.has("twoColumnSearchResultsRenderer"))
+   contents=contents.getJSONObject("twoColumnSearchResultsRenderer").getJSONObject("primaryContents");
+  JSONArray sections=contents.getJSONObject("sectionListRenderer").getJSONArray("contents");
   LinkedHashMap<String,Item> items=new LinkedHashMap<>();
   boolean empty=false;
   for(int i=0;i<sections.length();i++){
@@ -133,13 +154,13 @@ final class VideoSearch {
     JSONObject row=rows.optJSONObject(j);
     if(row==null)continue;
     if(row.has("messageRenderer"))empty=true;
-    JSONObject video=row.optJSONObject("videoRenderer");
+    boolean mobile=row.has("videoWithContextRenderer"); JSONObject video=row.optJSONObject(mobile?"videoWithContextRenderer":"videoRenderer");
     if(video==null||video.has("upcomingEventData"))continue;
     String id=video.optString("videoId","");
-    String name=label(video.optJSONObject("title"));
+    String name=label(video.optJSONObject(mobile?"headline":"title"));
     String duration=label(video.optJSONObject("lengthText"));
     if(!id.matches("[a-zA-Z0-9_-]{11}")||name.isEmpty()||duration.isEmpty())continue;
-    items.put(id,new Item(id,name,label(video.optJSONObject("ownerText"))+"   "+duration));
+    items.put(id,new Item(id,name,label(video.optJSONObject(mobile?"shortBylineText":"ownerText"))+"   "+duration));
     if(items.size()==15)return new ArrayList<>(items.values());
    }
   }

@@ -14,8 +14,11 @@ final class Tube {
   Clip(String i,String t,String a){id=i;title=t;author=a;}
  }
  static YoutubeDLRequest request(Context ctx,String target)throws Exception{
+  return request(ctx,target,false);
+ }
+ static YoutubeDLRequest request(Context ctx,String target,boolean playback)throws Exception{
   YoutubeDL.getInstance().init(ctx.getApplicationContext());
-  boolean search=target.startsWith("ytsearch");
+  boolean search=playback||target.startsWith("ytsearch");
   return new YoutubeDLRequest(target).addOption("--ignore-config")
    .addOption("--socket-timeout",search?7:15).addOption("--retries",search?0:2)
    .addOption("--extractor-retries",search?0:1).addOption("--no-playlist");
