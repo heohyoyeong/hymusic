@@ -19,6 +19,7 @@ final class RangeReader implements Closeable {
  private InputStream in;
  private long position,limit,end;
  private boolean singleResponse;
+ int responseCode;
  RangeReader(String address,Map<String,String> headers)throws IOException{
   url=new URL(address);this.headers=headers;
  }
@@ -40,7 +41,7 @@ final class RangeReader implements Closeable {
   c.setRequestProperty("Accept-Encoding","identity");
   c.setRequestProperty("Range","bytes="+position+"-"+(stop-1));
   try{
-   int status=c.getResponseCode();
+   int status=c.getResponseCode();responseCode=status;
    String range=c.getHeaderField("Content-Range");
    if(status==416&&("bytes */"+position).equals(range)){
     limit=end=position;close();return;

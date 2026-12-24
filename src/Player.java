@@ -57,7 +57,9 @@ public class Player extends Service {
  }
  void downloadVideo(Tube.Clip clip,String folder){
   if(!progress.isEmpty())return;
+  Trace log=new Trace(Trace.Job.DOWNLOAD);
   for(Song song:list)if(song.title!=null&&song.title.endsWith("["+clip.id+"].mp4")){
+   log.mark(Trace.Step.DUPLICATE);
    android.widget.Toast.makeText(this,"이미 기본 목록에 있는 영상입니다",0).show();return;
   }
   startService(new Intent(this,Player.class));
@@ -66,14 +68,15 @@ public class Player extends Service {
   Handler main=new Handler(Looper.getMainLooper());
   new Thread(()->{
    try{
-    Song video=Tube.download(this,clip,folder);
+    Song video=Tube.download(this,clip,folder,log);
     main.post(()->{
-     list.add(video);save();transferComplete("MP4 저장 완료 · 기본 목록에 추가했습니다");
+     list.add(video);save();log.mark(Trace.Step.DONE);transferComplete("MP4 저장 완료 · 기본 목록에 추가했습니다");
     });
    }catch(Exception error){
     String step=progress;
-    main.post(()->transferComplete(step.startsWith("선택")?"저장 실패 · 폴더 권한과 여유 공간을 확인하세요":
-     step.startsWith("영상과")?"영상 병합 실패 · 공간이나 파일 형식을 확인하세요":"다운로드 실패 · 영상 공개 상태, 지원 화질, 인터넷 연결을 확인하세요"));
+    String detail=log.failure(error);
+    main.post(()->transferComplete(step.startsWith("선택")?"저장 실패 · "+detail:
+     step.startsWith("영상과")?"영상 병합 실패 · "+detail:"다운로드 실패 · "+detail+" · 진단 로그 확인"));
    }
   },"video-download").start();
  }
@@ -95,6 +98,7 @@ public class Player extends Service {
  void importFiles(ArrayList<Uri> files,String folder){
   if(!progress.isEmpty()||files.isEmpty())return;
   startService(new Intent(this,Player.class));
+  Trace log=new Trace(Trace.Job.IMPORT);
   progress="복사 준비 중";
   Handler main=new Handler(Looper.getMainLooper());
   new Thread(()->{
@@ -107,9 +111,9 @@ public class Player extends Service {
      Song song=web?Importer.download(this,uri,folder):Importer.copy(this,uri,folder);
      copied++;
      main.post(()->{for(Song old:list)if(old.uri.equals(song.uri))return;list.add(song);save();});
-    }catch(Exception e){android.util.Log.w("HyMusic","Copy failed: "+e.getClass().getSimpleName());}
+    }catch(Exception e){log.failAt(Trace.Step.SAVE,e);}
    }
-   int success=copied;
+   int success=copied;log.value(Trace.Step.DONE,success);
    main.post(()->{
     progress="";
     String result=success+"곡 복사 완료";

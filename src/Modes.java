@@ -57,6 +57,8 @@ final class Modes {
   list=new ListView(a);list.setDividerHeight(0);
   video.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.line(video,false);bottom.setPadding(a.d(12),a.d(4),a.d(12),a.d(8));
+  TextView logs=a.label(bottom,"진단 로그",14,a.mint,48,false);
+  logs.setPadding(a.d(6),0,a.d(14),0);logs.setOnClickListener(v->TraceDialog.show(a));
   download=a.label(bottom,"",15,a.bg,46,true);
   download.setGravity(Gravity.CENTER);download.setBackground(a.shape(a.mint,16));
   download.setOnClickListener(v->{if(clip!=null&&a.p!=null&&a.p.progress.isEmpty()){a.p.downloadVideo(clip,a.folder());update();}});
@@ -108,6 +110,7 @@ final class Modes {
  }
  void search(String query){
   cancelFeed();
+  Trace searchLog=new Trace(Trace.Job.SEARCH);
   term=query;started=true;int key=searchId;
   a.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
   String direct=VideoLink.id(query);
@@ -121,7 +124,7 @@ final class Modes {
   }
   List<Tube.Clip> saved=query.isEmpty()?convert(VideoSearch.decode(a.prefs().getString("lastVideoHome","[]"))):convert(recent.getOrDefault(query,Collections.emptyList()));
   boolean cached=!saved.isEmpty();
-  if(cached)rows(saved);
+  if(cached){searchLog.value(Trace.Step.CACHE,saved.size());rows(saved);}
   String keywords=query.isEmpty()?"인기 음악 뮤직비디오":query;
   long start=android.os.SystemClock.elapsedRealtime();
   countdown=new Runnable(){
@@ -130,11 +133,11 @@ final class Modes {
     long elapsed=android.os.SystemClock.elapsedRealtime()-start;
     if(elapsed>=VideoSearch.LIMIT_MS){
      cancelFeed();
-     retryMessage(query,"TIME",cached);return;
+     searchLog.mark(Trace.Step.TIMEOUT);retryMessage(query,"TIME",cached);return;
     }
     String phase=elapsed<VideoSearch.SECOND_MS?"검색 중":"검색 응답 대기 중";
     message((cached?"이전 목록 · ":"")+phase+" "+((VideoSearch.LIMIT_MS-elapsed+999)/1000)+"초 · 취소",()->{
-     cancelFeed();message("검색 취소됨 · 다시 검색",()->search(query));
+     searchLog.mark(Trace.Step.CANCEL);cancelFeed();message("검색 취소됨 · 다시 검색",()->search(query));
     });
     ui.postDelayed(this,Math.min(1000,VideoSearch.LIMIT_MS-elapsed));
    }
@@ -143,7 +146,10 @@ final class Modes {
   android.content.Context ctx=a.getApplicationContext();
   feed=new Thread(()->{
    try{
-    List<VideoSearch.Item> items=VideoSearch.lookup(()->VideoSearch.page(keywords),()->VideoSearch.lookup(()->VideoSearch.page(keywords,true),()->{
+    List<VideoSearch.Item> items=VideoSearch.lookup(
+      ()->loggedPage(searchLog,keywords,false),
+      ()->VideoSearch.lookup(()->loggedPage(searchLog,keywords,true),()->{
+     searchLog.mark(Trace.Step.SEARCH_ENGINE);
      List<VideoSearch.Item> hits=new ArrayList<>();
      for(Tube.Clip c:Tube.search(ctx,keywords))hits.add(new VideoSearch.Item(c.id,c.title,c.author));
      return hits;
@@ -153,7 +159,7 @@ final class Modes {
     ui.post(()->{
      if(key!=searchId)return;
      cancelFeed();
-     remember(query,items);if(home!=null)a.prefs().edit().putString("lastVideoHome",home).apply();
+     searchLog.value(Trace.Step.RESULTS,items.size());remember(query,items);if(home!=null)a.prefs().edit().putString("lastVideoHome",home).apply();
      rows(found);
      message(found.isEmpty()?"검색 결과 없음":query.isEmpty()?"음악 홈  ·  뮤직비디오":"검색 결과  "+found.size(),null);
     });
@@ -161,11 +167,19 @@ final class Modes {
     String error=VideoSearch.reason(e);
     ui.post(()->{
      if(key!=searchId)return;
-     cancelFeed();retryMessage(query,error,cached);
+     searchLog.failAt(Trace.Step.RESULTS,e);cancelFeed();retryMessage(query,error,cached);
     });
    }
   },"feed");
   feed.start();
+ }
+ static List<VideoSearch.Item> loggedPage(Trace log,String q,boolean mobile)throws Exception{
+  Trace.Step step=mobile?Trace.Step.SEARCH_MOBILE:Trace.Step.SEARCH_WEB;
+  log.mark(step);
+  try{
+   List<VideoSearch.Item> items=VideoSearch.page(q,mobile);
+   log.value(step,items.size());return items;
+  }catch(Exception e){if(!Thread.currentThread().isInterrupted())log.failAt(step,e);throw e;}
  }
  static List<Tube.Clip> convert(List<VideoSearch.Item> items){
   List<Tube.Clip> found=new ArrayList<>();
@@ -208,6 +222,7 @@ final class Modes {
    }catch(Exception ignored){}
   });
  }
+ Trace playback;
  Thread resolving;
  Runnable timer;
  android.webkit.WebView embedded;
@@ -229,7 +244,7 @@ final class Modes {
    public void run(){
     if(key!=playId)return;
     long left=end-android.os.SystemClock.elapsedRealtime();
-    if(left<=0){failed(key,c,phase+" TIME");return;}
+    if(left<=0){if(playback!=null)playback.mark(Trace.Step.TIMEOUT);failed(key,c,phase+" TIME");return;}
     message(phase+" · "+((left+999)/1000)+"초 · 취소",()->close());
     ui.postDelayed(this,Math.min(1000,left));
    }
@@ -240,26 +255,33 @@ final class Modes {
   release();clip=c;int key=playId;cancelFeed();
   if(a.p!=null)a.p.pause();
   screen.setVisibility(View.VISIBLE);alternate.setVisibility(View.VISIBLE);update();
+  Trace log=playback=new Trace(Trace.Job.NATIVE);
   watch(key,c,"주소 확인",15);
   resolving=new Thread(()->{
    try{
+    log.mark(Trace.Step.ENGINE_INIT);
     YoutubeDLRequest r=Tube.request(a.getApplicationContext(),VideoLink.watch(c.id),true);
     r.addOption("-f",StreamInfo.FORMAT).addOption("--print","%(.{requested_formats,url,http_headers})j");
     if(Thread.currentThread().isInterrupted())return;
-    StreamInfo[] tracks=StreamInfo.parse(YoutubeDL.getInstance().execute(r,null,null).getOut());
+    log.mark(Trace.Step.RESOLVE);
+    String output=YoutubeDL.getInstance().execute(r,null,null).getOut();
+    log.mark(Trace.Step.PARSE);
+    StreamInfo[] tracks=StreamInfo.parse(output);
+    log.value(Trace.Step.TRACK_COUNT,tracks.length);
     ui.post(()->{
      if(key!=playId)return;
      resolving=null;
-     try{prepare(key,c,tracks);}catch(RuntimeException e){failed(key,c,"플레이어 INIT");}
+     try{prepare(key,c,tracks);}catch(RuntimeException e){log.failAt(Trace.Step.PREPARE,e);failed(key,c,"플레이어 INIT");}
     });
-   }catch(Exception e){ui.post(()->failed(key,c,"주소 "+VideoSearch.reason(e)));}
+   }catch(Exception e){ui.post(()->{if(key==playId){log.fail(e);failed(key,c,"주소 "+VideoSearch.reason(e));}});}
   },"playback");
   resolving.start();
  }
- MediaSource source(StreamInfo track){
-  return new ProgressiveMediaSource.Factory(()->new MediaRanges(track)).createMediaSource(MediaItem.fromUri(track.url));
+ MediaSource source(StreamInfo track,Trace log,Trace.Step type){
+  return new ProgressiveMediaSource.Factory(()->new MediaRanges(track,log,type)).createMediaSource(MediaItem.fromUri(track.url));
  }
  void prepare(int key,Tube.Clip c,StreamInfo[] tracks){
+  Trace log=playback;log.mark(Trace.Step.PREPARE);
   watch(key,c,"재생 준비",20);
   androidx.media3.exoplayer.DefaultLoadControl load=new androidx.media3.exoplayer.DefaultLoadControl.Builder()
     .setBufferDurationsMs(12000,30000,1000,2000).build();
@@ -267,7 +289,11 @@ final class Modes {
   player.setAudioAttributes(AudioAttributes.DEFAULT,true);
   screen.setPlayer(player);
   player.addListener(new androidx.media3.common.Player.Listener(){
+   public void onRenderedFirstFrame(){if(key==playId)log.mark(Trace.Step.FIRST_FRAME);}
+   public void onIsPlayingChanged(boolean playing){if(key==playId&&playing)log.mark(Trace.Step.PLAYING);}
    public void onPlayerError(PlaybackException e){
+    if(key!=playId)return;
+    log.value(Trace.Step.PLAYER_ERROR,e.errorCode);log.failAt(Trace.Step.PLAYER_ERROR,e);
     String code=Integer.toString(e.errorCode);
     for(Throwable t=e;t!=null;t=t.getCause()){
      if(t instanceof RangeReader.Status){code="HTTP "+((RangeReader.Status)t).code;break;}
@@ -281,13 +307,16 @@ final class Modes {
    }
    public void onPlaybackStateChanged(int state){
     if(key!=playId)return;
+    if(state==androidx.media3.common.Player.STATE_BUFFERING)log.mark(Trace.Step.BUFFERING);
+    if(state==androidx.media3.common.Player.STATE_READY)log.mark(Trace.Step.READY);
+    if(state==androidx.media3.common.Player.STATE_ENDED)log.mark(Trace.Step.ENDED);
     if(state==androidx.media3.common.Player.STATE_READY||state==androidx.media3.common.Player.STATE_ENDED){
      stopTimer();message(c.title,null);
     }else if(state==androidx.media3.common.Player.STATE_BUFFERING&&timer==null)watch(key,c,"버퍼링",20);
    }
   });
-  MediaSource media=source(tracks[0]);
-  if(tracks.length==2)media=new MergingMediaSource(media,source(tracks[1]));
+  MediaSource media=source(tracks[0],log,tracks.length==2?Trace.Step.VIDEO:Trace.Step.COMBINED);
+  if(tracks.length==2)media=new MergingMediaSource(media,source(tracks[1],log,Trace.Step.AUDIO));
   player.setMediaSource(media);player.prepare();
   if(showing&&a.isResumedForPlayback)player.play();
  }
@@ -300,6 +329,7 @@ final class Modes {
  }
  void useEmbed(Tube.Clip c){
   release();int key=playId;
+  Trace log=playback=new Trace(Trace.Job.YOUTUBE);
   expand(false);screen.setVisibility(View.GONE);
   if(a.p!=null)a.p.pause();
   try{
@@ -314,13 +344,15 @@ final class Modes {
     public void onReceivedTitle(android.webkit.WebView view,String title){
      if(key!=playId||view!=embedded||title==null)return;
      if(title.matches("HY_ERROR_[0-9]{1,4}")){
+      log.value(Trace.Step.WEB_ERROR,Integer.parseInt(title.substring(9)));
       stopTimer();message("YouTube 오류 "+title.substring(9)+" · 원본 열기",()->external(c));
      }else if(title.equals("HY_READY")||title.equals("HY_STATE_5")||title.equals("HY_STATE_2")){
+      log.mark(title.equals("HY_STATE_2")?Trace.Step.PAUSED:Trace.Step.WEB_READY);
       stopTimer();message("재생 버튼을 누르세요 · 원본 열기",()->external(c));
      }else if(title.equals("HY_STATE_3")){
-      if(timer==null)watch(key,c,"YouTube 버퍼링",20);
+      log.mark(Trace.Step.WEB_BUFFERING);if(timer==null)watch(key,c,"YouTube 버퍼링",20);
      }else if(title.equals("HY_STATE_1")||title.equals("HY_STATE_0")){
-      stopTimer();message(c.title,()->external(c));
+      log.mark(title.equals("HY_STATE_1")?Trace.Step.PLAYING:Trace.Step.ENDED);stopTimer();message(c.title,()->external(c));
      }
     }
    });
@@ -331,20 +363,20 @@ final class Modes {
      return true;
     }
     public void onReceivedError(android.webkit.WebView v,android.webkit.WebResourceRequest req,android.webkit.WebResourceError e){
-     if(req.isForMainFrame())failed(key,c,"YouTube "+e.getErrorCode());
+     if(key==playId&&req.isForMainFrame()){log.value(Trace.Step.WEB_NETWORK,e.getErrorCode());failed(key,c,"YouTube "+e.getErrorCode());}
     }
    });
    alternate.setText("기본 재생");
    watch(key,c,"YouTube 연결",20);
    w.loadDataWithBaseURL("https://"+a.getPackageName()+"/",EmbedPage.build(c.id),"text/html","UTF-8",null);
-  }catch(RuntimeException e){failed(key,c,"WebView");external(c);}
+  }catch(RuntimeException e){log.fail(e);failed(key,c,"WebView");external(c);}
  }
  void external(Tube.Clip c){
   try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(VideoLink.watch(c.id))));}
   catch(android.content.ActivityNotFoundException e){message("연결할 앱이 없습니다",null);}
  }
  void release(){
-  playId++;stopTimer();
+  playId++;stopTimer();if(playback!=null){playback.mark(Trace.Step.RELEASE);playback=null;}
   if(resolving!=null){resolving.interrupt();resolving=null;}
   screen.setPlayer(null);if(player!=null){player.release();player=null;}
   if(embedded!=null){

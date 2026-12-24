@@ -42,6 +42,7 @@ public class Main extends Activity implements ServiceConnection {
   root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(20),d(10),d(20),d(24));scroll.addView(root,-1,-2);
   LinearLayout head=line(root,false);
   label(head,"HyMusic",27,mint,62,true).setTypeface(Typeface.DEFAULT_BOLD);
+  label(head,"  진단 로그  ",14,mint,48,false).setOnClickListener(v->TraceDialog.show(this));
   button(head,android.R.drawable.ic_menu_close_clear_cancel,"재생 종료",48,()->p.finishSong("재생 종료"));
   LinearLayout panel=line(root,true);panel.setBackground(shape(card,26));panel.setPadding(d(18),d(18),d(18),d(18));
   View wave=new View(this){

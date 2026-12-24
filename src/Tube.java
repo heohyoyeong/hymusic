@@ -43,24 +43,29 @@ final class Tube {
   }
   return clips;
  }
- static Player.Song download(Player p,Clip clip,String folder)throws Exception{
+ static Player.Song download(Player p,Clip clip,String folder,Trace log)throws Exception{
+  log.mark(Trace.Step.TEMP);
   File dir=java.nio.file.Files.createTempDirectory(p.getCacheDir().toPath(),"video-").toFile();
   try{
+   log.mark(Trace.Step.ENGINE_INIT);
    YoutubeDLRequest r=request(p,VideoLink.watch(clip.id));
    r.addOption("-f","bv[ext=mp4][vcodec^=avc][height<=720],ba[ext=m4a]")
     .addOption("--match-filter","!is_live & !is_upcoming")
     .addOption("--no-simulate").addOption("--print","before_dl:title")
     .addOption("--no-progress").addOption("--abort-on-unavailable-fragments")
     .addOption("-o",new File(dir,"source.%(ext)s").getAbsolutePath());
+   log.mark(Trace.Step.FETCH);
    String out=YoutubeDL.getInstance().execute(r,"video",null).getOut().trim();
    String title=out.isEmpty()?clip.title:out.split("\\r?\\n")[0];
    File video=new File(dir,"source.mp4"),audio=new File(dir,"source.m4a");
+   log.value(Trace.Step.VIDEO_BYTES,video.length());log.value(Trace.Step.AUDIO_BYTES,audio.length());
    if(!video.isFile()||!audio.isFile())throw new IOException("missing track");
    p.progress="영상과 소리 합치는 중…";
    File mp4=new File(dir,"ready.mp4");
-   merge(video,audio,mp4);
-   check(mp4);
+   log.mark(Trace.Step.MERGE);merge(video,audio,mp4);
+   log.mark(Trace.Step.VERIFY);check(mp4);
    p.progress="선택한 폴더에 저장 중…";
+   log.mark(Trace.Step.SAVE);
    return Importer.write(p,folder,VideoLink.filename(title,clip.id),"video/mp4",mp4.length(),new FileInputStream(mp4));
   }finally{
    File[] parts=dir.listFiles();
