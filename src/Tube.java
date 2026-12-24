@@ -18,10 +18,16 @@ final class Tube {
  }
  static YoutubeDLRequest request(Context ctx,String target,boolean playback)throws Exception{
   YoutubeDL.getInstance().init(ctx.getApplicationContext());
-  boolean search=playback||target.startsWith("ytsearch");
-  return new YoutubeDLRequest(target).addOption("--ignore-config")
-   .addOption("--socket-timeout",search?7:15).addOption("--retries",search?0:2)
-   .addOption("--extractor-retries",search?0:1).addOption("--no-playlist");
+  boolean search=target.startsWith("ytsearch");
+  YoutubeDLRequest req=new YoutubeDLRequest(target).addOption("--ignore-config")
+   .addOption("--socket-timeout",playback?NativePolicy.SOCKET_SECONDS:(search?7:15))
+   .addOption("--retries",search||playback?0:2)
+   .addOption("--extractor-retries",search||playback?0:1).addOption("--no-playlist");
+  if(!search){
+   File cache=new File(ctx.getCacheDir(),"video-engine");
+   if(cache.isDirectory()||cache.mkdirs())req.addOption("--cache-dir",cache.getAbsolutePath());
+  }
+  return req;
  }
  static List<Clip> search(Context ctx,String query)throws Exception{
   String id=VideoLink.id(query);

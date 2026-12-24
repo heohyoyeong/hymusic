@@ -75,6 +75,8 @@ public class Player extends Service {
    }catch(Exception error){
     String step=progress;
     String detail=log.failure(error);
+    String access=NativePolicy.explanation(Trace.reason(error));
+    if(access!=null){main.post(()->transferComplete("저장 중단 · "+access));return;}
     main.post(()->transferComplete(step.startsWith("선택")?"저장 실패 · "+detail:
      step.startsWith("영상과")?"영상 병합 실패 · "+detail:"다운로드 실패 · "+detail+" · 진단 로그 확인"));
    }

@@ -11,7 +11,7 @@ final class Trace {
  enum Job { SEARCH, NATIVE, YOUTUBE, DOWNLOAD, IMPORT }
  enum Step {
   START, CACHE, SEARCH_WEB, SEARCH_MOBILE, SEARCH_ENGINE, RESULTS, CANCEL, TIMEOUT,
-  ENGINE_INIT, RESOLVE, PARSE, TRACK_COUNT, PREPARE, BUFFERING, READY, PLAYING,
+  LOCAL, LOCAL_UNAVAILABLE, RETRY, ELAPSED_MS, ENGINE_INIT, RESOLVE, PARSE, TRACK_COUNT, PREPARE, BUFFERING, READY, PLAYING,
   PAUSED, FIRST_FRAME, ENDED, PLAYER_ERROR, RELEASE,
   VIDEO, AUDIO, COMBINED, HTTP, FIRST_BYTES, BYTES,
   WEB_READY, WEB_ERROR, WEB_NETWORK, WEB_BUFFERING,
@@ -72,13 +72,17 @@ final class Trace {
    String msg=error.getMessage();
    if(msg==null)msg="";
    msg=msg.toLowerCase(Locale.ROOT);
+   int finalError=msg.lastIndexOf("\nerror:");
+   if(finalError>=0)msg=msg.substring(finalError+7);
+   String access=NativePolicy.access(msg);
+   if(access!=null)return access;
    Matcher m=STATUS.matcher(msg);
    if(m.find())return "HTTP_"+m.group(1);
    if(msg.contains("no space left")||msg.contains("enospc"))return "NO_SPACE";
    if(msg.contains("permission denied")||msg.contains("eacces"))return "PERMISSION";
    if(msg.contains("requested format")||msg.contains("no video formats"))return "FORMAT";
    if(msg.contains("missing track"))return "MISSING_TRACK";
-   if(msg.contains("sign in")||msg.contains("captcha")||msg.contains("not a bot"))return "CHECK";
+   if(msg.contains("confirm your identity"))return "CHECK";
    if(msg.contains("private video")||msg.contains("video unavailable"))return "UNAVAILABLE";
    if(msg.contains("timed out")||msg.contains("timeout"))return "TIME";
    if(msg.contains("certificate")||msg.contains("ssl"))return "TLS";

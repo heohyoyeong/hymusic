@@ -245,42 +245,77 @@ final class Modes {
     if(key!=playId)return;
     long left=end-android.os.SystemClock.elapsedRealtime();
     if(left<=0){if(playback!=null)playback.mark(Trace.Step.TIMEOUT);failed(key,c,phase+" TIME");return;}
-    message(phase+" · "+((left+999)/1000)+"초 · 취소",()->close());
+    String detail=phase;
+    if(phase.equals("주소 확인")&&left<45000)detail="기본 재생 응답 대기";
+    message(detail+" · "+((left+999)/1000)+"초 · 취소",()->{
+     if(playback!=null)playback.mark(Trace.Step.CANCEL);
+     close();
+    });
     ui.postDelayed(this,Math.min(1000,left));
    }
   };
   timer.run();
  }
- void play(Tube.Clip c){
+ void play(Tube.Clip c){play(c,true);}
+ void play(Tube.Clip c,boolean trySaved){
   release();clip=c;int key=playId;cancelFeed();
   if(a.p!=null)a.p.pause();
   screen.setVisibility(View.VISIBLE);alternate.setVisibility(View.VISIBLE);update();
   Trace log=playback=new Trace(Trace.Job.NATIVE);
-  watch(key,c,"주소 확인",15);
+  if(trySaved&&a.p!=null){
+   for(Player.Song song:a.p.list){
+    if(NativePolicy.localMatch(song.title,song.uri,c.id)){
+     log.mark(Trace.Step.LOCAL);
+     try{prepare(key,c,null,Uri.parse(song.uri));}
+     catch(RuntimeException e){log.failAt(Trace.Step.LOCAL,e);ui.post(()->{if(key==playId)play(c,false);});}
+     return;
+    }
+   }
+  }
+  watch(key,c,"주소 확인",NativePolicy.WAIT_SECONDS);
   resolving=new Thread(()->{
    try{
     log.mark(Trace.Step.ENGINE_INIT);
-    YoutubeDLRequest r=Tube.request(a.getApplicationContext(),VideoLink.watch(c.id),true);
-    r.addOption("-f",StreamInfo.FORMAT).addOption("--print","%(.{requested_formats,url,http_headers})j");
+    YoutubeDL.getInstance().init(a.getApplicationContext());
+    String output=NativePolicy.resolve(()->{
+     YoutubeDLRequest r=Tube.request(a.getApplicationContext(),VideoLink.watch(c.id),true);
+     r.addOption("-f",StreamInfo.FORMAT).addOption("--print","%(.{requested_formats,url,http_headers})j");
+     if(Thread.currentThread().isInterrupted())throw new InterruptedException();
+     return YoutubeDL.getInstance().execute(r,null,null).getOut();
+    },log);
     if(Thread.currentThread().isInterrupted())return;
-    log.mark(Trace.Step.RESOLVE);
-    String output=YoutubeDL.getInstance().execute(r,null,null).getOut();
     log.mark(Trace.Step.PARSE);
     StreamInfo[] tracks=StreamInfo.parse(output);
     log.value(Trace.Step.TRACK_COUNT,tracks.length);
     ui.post(()->{
      if(key!=playId)return;
      resolving=null;
-     try{prepare(key,c,tracks);}catch(RuntimeException e){log.failAt(Trace.Step.PREPARE,e);failed(key,c,"플레이어 INIT");}
+     try{prepare(key,c,tracks,null);}catch(RuntimeException e){log.failAt(Trace.Step.PREPARE,e);failed(key,c,"플레이어 INIT");}
     });
-   }catch(Exception e){ui.post(()->{if(key==playId){log.fail(e);failed(key,c,"주소 "+VideoSearch.reason(e));}});}
+   }catch(Exception e){ui.post(()->{
+    if(key!=playId)return;
+    log.fail(e);
+    String code=Trace.reason(e);
+    String explanation=NativePolicy.explanation(code);
+    if(explanation==null){failed(key,c,"주소 "+code);return;}
+    release();screen.setVisibility(View.GONE);
+    if(full)expand(false);
+    message(explanation+" · 상세",()->accessInfo(c,explanation));
+   });}
   },"playback");
   resolving.start();
+ }
+ void accessInfo(Tube.Clip c,String reason){
+  new android.app.AlertDialog.Builder(a).setTitle("기본 재생 안내")
+   .setMessage(reason+".\n\nYouTube 앱의 로그인은 HyMusic 기본 플레이어에 전달되지 않습니다. 원본 열기로 YouTube에서 접근 가능 여부를 확인할 수 있습니다.")
+   .setNeutralButton("원본 열기",(d,w)->external(c))
+   .setNegativeButton("닫기",null)
+   .setPositiveButton("기본 재생 재시도",(d,w)->play(c)).show();
  }
  MediaSource source(StreamInfo track,Trace log,Trace.Step type){
   return new ProgressiveMediaSource.Factory(()->new MediaRanges(track,log,type)).createMediaSource(MediaItem.fromUri(track.url));
  }
- void prepare(int key,Tube.Clip c,StreamInfo[] tracks){
+ void prepare(int key,Tube.Clip c,StreamInfo[] tracks,Uri local){
   Trace log=playback;log.mark(Trace.Step.PREPARE);
   watch(key,c,"재생 준비",20);
   androidx.media3.exoplayer.DefaultLoadControl load=new androidx.media3.exoplayer.DefaultLoadControl.Builder()
@@ -303,6 +338,11 @@ final class Modes {
       code="HTTP "+((HttpDataSource.InvalidResponseCodeException)t).responseCode;break;
      }
     }
+    if(local!=null){
+     log.mark(Trace.Step.LOCAL_UNAVAILABLE);
+     ui.post(()->{if(key==playId)play(c,false);});
+     return;
+    }
     failed(key,c,"재생 "+code);
    }
    public void onPlaybackStateChanged(int state){
@@ -311,13 +351,18 @@ final class Modes {
     if(state==androidx.media3.common.Player.STATE_READY)log.mark(Trace.Step.READY);
     if(state==androidx.media3.common.Player.STATE_ENDED)log.mark(Trace.Step.ENDED);
     if(state==androidx.media3.common.Player.STATE_READY||state==androidx.media3.common.Player.STATE_ENDED){
-     stopTimer();message(c.title,null);
+     stopTimer();message(local==null?c.title:"기기 파일 · "+c.title,null);
     }else if(state==androidx.media3.common.Player.STATE_BUFFERING&&timer==null)watch(key,c,"버퍼링",20);
    }
   });
-  MediaSource media=source(tracks[0],log,tracks.length==2?Trace.Step.VIDEO:Trace.Step.COMBINED);
-  if(tracks.length==2)media=new MergingMediaSource(media,source(tracks[1],log,Trace.Step.AUDIO));
-  player.setMediaSource(media);player.prepare();
+  if(local!=null){
+   player.setMediaItem(MediaItem.fromUri(local));
+  }else{
+   MediaSource media=source(tracks[0],log,tracks.length==2?Trace.Step.VIDEO:Trace.Step.COMBINED);
+   if(tracks.length==2)media=new MergingMediaSource(media,source(tracks[1],log,Trace.Step.AUDIO));
+   player.setMediaSource(media);
+  }
+  player.prepare();
   if(showing&&a.isResumedForPlayback)player.play();
  }
  void failed(int key,Tube.Clip c,String code){
