@@ -64,7 +64,7 @@ HyMusic은 독립적으로 개발한 비공식 앱입니다. 영상 홈은 ‘�
 
 **검색은 되는데 영상이 재생되지 않아요.**
 
-검색과 영상 재생은 서로 다른 서버에 연결될 수 있습니다. 기본 플레이어는 480p 이하를 우선 요청합니다. **주소 확인**은 영상 주소 요청 단계이고 **재생 준비**는 플레이어에서 데이터를 읽는 단계입니다. 영상 아래의 **YouTube 재생**을 누르면 앱 안에서 YouTube 내장 플레이어를 열 수 있습니다. 재생 버튼을 직접 눌러 주세요. **기본 재생**으로 돌아오거나 **원본 열기**로 외부 앱에서 열 수도 있습니다. 네트워크, VPN, 영상 공개 범위, 지원 형식 또는 서비스 변경에 따라 재생과 저장이 제한될 수 있습니다.
+검색과 영상 재생은 서로 다른 서버에 연결될 수 있습니다. 기본 플레이어는 480p 이하를 우선 요청합니다. 서버가 구간 요청을 지원하면 영상과 음성을 각각 최대 1MiB씩 읽습니다. **주소 확인**은 영상 주소 요청 단계이고 **재생 준비**는 플레이어에서 데이터를 읽는 단계입니다. 영상 아래의 **YouTube 재생**을 누르면 앱 안에서 YouTube 내장 플레이어를 열 수 있습니다. 준비되면 화면 중앙의 재생 버튼을 직접 눌러 주세요. YouTube 오류 번호가 뜨면 원본 열기를 시도하세요. **기본 재생**으로 돌아오거나 **원본 열기**로 외부 앱에서 열 수도 있습니다. 네트워크, VPN, 영상 공개 범위, 지원 형식 또는 서비스 변경에 따라 재생과 저장이 제한될 수 있습니다.
 
 **다운로드가 끝나지 않아요.**
 
@@ -89,15 +89,16 @@ JDK 17, Android SDK Platform 34, Build Tools 34.0.0, Gradle 8.9가 필요합니�
 - 디버그 빌드와 공식 릴리스의 서명이 달라 서로 덮어쓸 수 없습니다. 테스트에는 별도 기기나 에뮬레이터를 권장합니다.
 - `-Release` 옵션은 별도의 서명키와 인증 정보가 준비된 배포 환경에서만 사용합니다.
 
-### 재생 순서와 링크 처리 테스트
+### 재생 순서, 링크 처리와 HTTP 구간 요청 테스트
 
 ```powershell
 New-Item -ItemType Directory -Force build/tests | Out-Null
-& "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -d build/tests OrderTest.java VideoLinkTest.java src/Order.java src/VideoLink.java
+& "$env:JAVA_HOME\bin\javac.exe" -encoding UTF-8 -d build/tests OrderTest.java VideoLinkTest.java RangeReaderTest.java src/Order.java src/VideoLink.java src/RangeReader.java
 & "$env:JAVA_HOME\bin\java.exe" -cp build/tests kr.moonwave.music.OrderTest
 & "$env:JAVA_HOME\bin\java.exe" -cp build/tests kr.moonwave.music.VideoLinkTest
+& "$env:JAVA_HOME\bin\java.exe" -cp build/tests kr.moonwave.music.RangeReaderTest
 ```
 
-이 테스트는 재생 순서와 입력 링크 처리를 확인합니다. 실제 기기에서의 네트워크 연결, 영상 재생 및 파일 저장은 별도 확인이 필요합니다.
+이 테스트는 재생 순서와 입력 링크 처리, 로컬 HTTP 서버에서의 구간별 전송과 탐색을 확인합니다. 실제 기기에서의 네트워크 연결, 영상 재생 및 파일 저장은 별도 확인이 필요합니다.
 
 </details>

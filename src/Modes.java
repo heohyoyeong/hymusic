@@ -257,19 +257,22 @@ final class Modes {
   resolving.start();
  }
  MediaSource source(StreamInfo track){
-  DefaultHttpDataSource.Factory http=new DefaultHttpDataSource.Factory().setConnectTimeoutMs(7000).setReadTimeoutMs(9000);
-  http.setDefaultRequestProperties(track.headers);
-  return new ProgressiveMediaSource.Factory(http).createMediaSource(MediaItem.fromUri(track.url));
+  return new ProgressiveMediaSource.Factory(()->new MediaRanges(track)).createMediaSource(MediaItem.fromUri(track.url));
  }
  void prepare(int key,Tube.Clip c,StreamInfo[] tracks){
-  watch(key,c,"재생 준비",14);
-  player=new ExoPlayer.Builder(a).build();
+  watch(key,c,"재생 준비",20);
+  androidx.media3.exoplayer.DefaultLoadControl load=new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+    .setBufferDurationsMs(12000,30000,1000,2000).build();
+  player=new ExoPlayer.Builder(a).setLoadControl(load).build();
   player.setAudioAttributes(AudioAttributes.DEFAULT,true);
   screen.setPlayer(player);
   player.addListener(new androidx.media3.common.Player.Listener(){
    public void onPlayerError(PlaybackException e){
     String code=Integer.toString(e.errorCode);
     for(Throwable t=e;t!=null;t=t.getCause()){
+     if(t instanceof RangeReader.Status){code="HTTP "+((RangeReader.Status)t).code;break;}
+     if(t instanceof java.net.SocketTimeoutException){code="TIME";break;}
+     if(t instanceof java.net.UnknownHostException){code="DNS";break;}
      if(t instanceof HttpDataSource.InvalidResponseCodeException){
       code="HTTP "+((HttpDataSource.InvalidResponseCodeException)t).responseCode;break;
      }
@@ -280,7 +283,7 @@ final class Modes {
     if(key!=playId)return;
     if(state==androidx.media3.common.Player.STATE_READY||state==androidx.media3.common.Player.STATE_ENDED){
      stopTimer();message(c.title,null);
-    }else if(state==androidx.media3.common.Player.STATE_BUFFERING&&timer==null)watch(key,c,"버퍼링",15);
+    }else if(state==androidx.media3.common.Player.STATE_BUFFERING&&timer==null)watch(key,c,"버퍼링",20);
    }
   });
   MediaSource media=source(tracks[0]);
@@ -293,7 +296,7 @@ final class Modes {
   release();
   screen.setVisibility(View.GONE);
   if(full)expand(false);
-  message(code+" · 다시 시도",()->play(c));
+  if(code.startsWith("YouTube"))message(code+" · 원본 열기",()->external(c));else message(code+" · 다시 시도",()->play(c));
  }
  void useEmbed(Tube.Clip c){
   release();int key=playId;
@@ -307,24 +310,33 @@ final class Modes {
    settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
    settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
    settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-   w.setWebChromeClient(new android.webkit.WebChromeClient());
+   w.setWebChromeClient(new android.webkit.WebChromeClient(){
+    public void onReceivedTitle(android.webkit.WebView view,String title){
+     if(key!=playId||view!=embedded||title==null)return;
+     if(title.matches("HY_ERROR_[0-9]{1,4}")){
+      stopTimer();message("YouTube 오류 "+title.substring(9)+" · 원본 열기",()->external(c));
+     }else if(title.equals("HY_READY")||title.equals("HY_STATE_5")||title.equals("HY_STATE_2")){
+      stopTimer();message("재생 버튼을 누르세요 · 원본 열기",()->external(c));
+     }else if(title.equals("HY_STATE_3")){
+      if(timer==null)watch(key,c,"YouTube 버퍼링",20);
+     }else if(title.equals("HY_STATE_1")||title.equals("HY_STATE_0")){
+      stopTimer();message(c.title,()->external(c));
+     }
+    }
+   });
    w.setWebViewClient(new android.webkit.WebViewClient(){
     public boolean shouldOverrideUrlLoading(android.webkit.WebView v,android.webkit.WebResourceRequest req){
      if(!req.isForMainFrame())return false;
      if(req.hasGesture())external(c);
      return true;
     }
-    public void onPageFinished(android.webkit.WebView v,String url){
-     if(key!=playId)return;
-     stopTimer();message("재생 버튼을 누르세요 · 원본 열기",()->external(c));
-    }
     public void onReceivedError(android.webkit.WebView v,android.webkit.WebResourceRequest req,android.webkit.WebResourceError e){
      if(req.isForMainFrame())failed(key,c,"YouTube "+e.getErrorCode());
     }
    });
    alternate.setText("기본 재생");
-   watch(key,c,"YouTube 연결",12);
-   w.loadUrl("https://www.youtube.com/embed/"+c.id+"?playsinline=1",Collections.singletonMap("Referer","https://"+a.getPackageName()+"/"));
+   watch(key,c,"YouTube 연결",20);
+   w.loadDataWithBaseURL("https://"+a.getPackageName()+"/",EmbedPage.build(c.id),"text/html","UTF-8",null);
   }catch(RuntimeException e){failed(key,c,"WebView");external(c);}
  }
  void external(Tube.Clip c){
