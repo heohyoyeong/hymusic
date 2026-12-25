@@ -1,74 +1,60 @@
 package kr.moonwave.music;
 
-import android.content.Context;
 import android.media.*;
-import com.yausername.youtubedl_android.*;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.util.*;
-import org.json.JSONObject;
 
 final class Tube {
  static final class Clip {
-  final String id,title,author;
-  Clip(String i,String t,String a){id=i;title=t;author=a;}
+  final String id,title,author,localUri;
+  Clip(String i,String t,String a){id=i;title=t;author=a;localUri=null;}
+  Clip(Player.Song file){id="";title=file.title;author="저장 영상";localUri=file.uri;}
  }
- static YoutubeDLRequest request(Context ctx,String target)throws Exception{
-  return request(ctx,target,false);
+ static AccessCheck.Result probe(String id)throws Exception{
+  return AccessCheck.formats(PipeEngine.lookup(id));
  }
- static YoutubeDLRequest request(Context ctx,String target,boolean playback)throws Exception{
-  YoutubeDL.getInstance().init(ctx.getApplicationContext());
-  boolean search=target.startsWith("ytsearch");
-  YoutubeDLRequest req=new YoutubeDLRequest(target).addOption("--ignore-config")
-   .addOption("--socket-timeout",playback?NativePolicy.SOCKET_SECONDS:(search?7:15))
-   .addOption("--retries",search||playback?0:2)
-   .addOption("--extractor-retries",search||playback?0:1).addOption("--no-playlist");
-  if(!search){
-   File cache=new File(ctx.getCacheDir(),"video-engine");
-   if(cache.isDirectory()||cache.mkdirs())req.addOption("--cache-dir",cache.getAbsolutePath());
-  }
-  return req;
- }
- static List<Clip> search(Context ctx,String query)throws Exception{
+ static List<Clip> search(String query)throws Exception{
   String id=VideoLink.id(query);
   if(id==null&&query.contains("://"))throw new IllegalArgumentException();
   if(id!=null)return Collections.singletonList(new Clip(id,"YouTube · "+id,""));
-  YoutubeDLRequest r=request(ctx,"ytsearch15:"+query);
-  r.addOption("--flat-playlist").addOption("--dump-json").addOption("--skip-download");
-  String result=YoutubeDL.getInstance().execute(r,null,null).getOut();
-  List<Clip> clips=new ArrayList<>();
-  for(String line:result.split("\\r?\\n")){
-   if(!line.trim().startsWith("{"))continue;
-   JSONObject video=new JSONObject(line);
-   String key=video.optString("id");
-   if(!key.matches("[a-zA-Z0-9_-]{11}")||video.optBoolean("is_live"))continue;
-   String author=video.optString("channel",video.optString("uploader",""));
-   int duration=video.optInt("duration",0);
-   if(duration>0)author+=String.format(Locale.ROOT,"   %d:%02d",duration/60,duration%60);
-   clips.add(new Clip(key,video.optString("title",key),author));
-  }
-  return clips;
+  return Modes.convert(PipeEngine.search(query));
  }
  static Player.Song download(Player p,Clip clip,String folder,Trace log)throws Exception{
   log.mark(Trace.Step.TEMP);
   File dir=java.nio.file.Files.createTempDirectory(p.getCacheDir().toPath(),"video-").toFile();
   try{
    log.mark(Trace.Step.ENGINE_INIT);
-   YoutubeDLRequest r=request(p,VideoLink.watch(clip.id));
-   r.addOption("-f","bv[ext=mp4][vcodec^=avc][height<=720],ba[ext=m4a]")
-    .addOption("--match-filter","!is_live & !is_upcoming")
-    .addOption("--no-simulate").addOption("--print","before_dl:title")
-    .addOption("--no-progress").addOption("--abort-on-unavailable-fragments")
-    .addOption("-o",new File(dir,"source.%(ext)s").getAbsolutePath());
+   PipeEngine.init();
    log.mark(Trace.Step.FETCH);
-   String out=YoutubeDL.getInstance().execute(r,"video",null).getOut().trim();
-   String title=out.isEmpty()?clip.title:out.split("\\r?\\n")[0];
    File video=new File(dir,"source.mp4"),audio=new File(dir,"source.m4a");
-   log.value(Trace.Step.VIDEO_BYTES,video.length());log.value(Trace.Step.AUDIO_BYTES,audio.length());
-   if(!video.isFile()||!audio.isFile())throw new IOException("missing track");
-   p.progress="영상과 소리 합치는 중…";
-   File mp4=new File(dir,"ready.mp4");
-   log.mark(Trace.Step.MERGE);merge(video,audio,mp4);
+   String title;
+   boolean separate;
+   DownloadWatch watch=new DownloadWatch(dir,log,text->p.progress=text);
+   p.fetch=watch;
+   try(DownloadWatch active=watch){
+    StreamInfo.Catalog info=PipeEngine.lookup(clip.id);
+    StreamInfo[] tracks=info.require(true);
+    log.value(Trace.Step.TRACK_COUNT,tracks.length);
+    separate=tracks.length==2;
+    title=info.title==null||info.title.isEmpty()?clip.title:info.title;
+    RangeReader.copy(tracks[0].url,tracks[0].headers,video);
+    log.value(Trace.Step.VIDEO_BYTES,video.length());
+    if(separate){
+     RangeReader.copy(tracks[1].url,tracks[1].headers,audio);
+     log.value(Trace.Step.AUDIO_BYTES,audio.length());
+    }
+   }catch(Exception error){
+    if(watch.cancelled())throw new InterruptedException();
+    throw error;
+   }finally{p.fetch=null;}
+   if(watch.cancelled())throw new InterruptedException();
+   File mp4=video;
+   if(separate){
+    p.progress="영상과 소리 합치는 중…";
+    mp4=new File(dir,"ready.mp4");
+    log.mark(Trace.Step.MERGE);merge(video,audio,mp4);
+   }
    log.mark(Trace.Step.VERIFY);check(mp4);
    p.progress="선택한 폴더에 저장 중…";
    log.mark(Trace.Step.SAVE);

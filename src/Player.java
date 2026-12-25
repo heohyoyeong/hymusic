@@ -16,6 +16,16 @@ public class Player extends Service {
  ArrayList<Song> list=new ArrayList<>();
  final Order order=new Order();
  volatile String progress="";
+ volatile DownloadWatch fetch;
+ String accessId,accessMessage;
+ boolean downloadRestriction;
+ void rememberAccess(String id,String reason,boolean download){
+  accessId=id;accessMessage=reason;downloadRestriction=download;
+ }
+ void clearPlaybackRestriction(String id){
+  if(!downloadRestriction&&id.equals(accessId))rememberAccess(null,null,false);
+ }
+ String accessFor(String id){return id.equals(accessId)?accessMessage:null;}
  int revision;
  boolean scanning;
  android.view.SurfaceHolder screen;
@@ -63,7 +73,8 @@ public class Player extends Service {
    android.widget.Toast.makeText(this,"이미 기본 목록에 있는 영상입니다",0).show();return;
   }
   startService(new Intent(this,Player.class));
-  progress="YouTube 영상과 소리 받는 중…";
+  rememberAccess(null,null,false);
+  progress="다운로드 준비 중…";
   showTransfer();
   Handler main=new Handler(Looper.getMainLooper());
   new Thread(()->{
@@ -73,10 +84,14 @@ public class Player extends Service {
      list.add(video);save();log.mark(Trace.Step.DONE);transferComplete("MP4 저장 완료 · 기본 목록에 추가했습니다");
     });
    }catch(Exception error){
+    if(error instanceof InterruptedException){
+     log.mark(Trace.Step.CANCEL);
+     main.post(()->transferComplete("다운로드를 취소했습니다"));return;
+    }
     String step=progress;
     String detail=log.failure(error);
     String access=NativePolicy.explanation(Trace.reason(error));
-    if(access!=null){main.post(()->transferComplete("저장 중단 · "+access));return;}
+    if(access!=null){main.post(()->{rememberAccess(clip.id,access,true);transferComplete("저장 중단 · "+access);});return;}
     main.post(()->transferComplete(step.startsWith("선택")?"저장 실패 · "+detail:
      step.startsWith("영상과")?"영상 병합 실패 · "+detail:"다운로드 실패 · "+detail+" · 진단 로그 확인"));
    }

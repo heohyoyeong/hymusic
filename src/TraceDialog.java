@@ -14,6 +14,13 @@ final class TraceDialog {
   note.setText("최근 120줄 · 기기에만 표시\n오류 직후 복사해 주세요. 검색어와 주소는 기록하지 않습니다.");
   note.setTextSize(13);note.setTextColor(a.gray);
   layout.addView(note,-1,-2);
+  Button check=new Button(a);
+  check.setText("YouTube 연결 확인");
+  check.setOnClickListener(v->{
+   Tube.Clip clip=a.modes.clip;
+   AccessDialog.show(a,clip!=null&&clip.localUri==null?clip.id:null);
+  });
+  layout.addView(check,-1,-2);
   ScrollView scroll=new ScrollView(a);
   scroll.setBackground(a.shape(a.bg,12));
   TextView text=new TextView(a);
@@ -24,7 +31,7 @@ final class TraceDialog {
   lp.topMargin=a.d(12);layout.addView(scroll,lp);
   String version="?";
   try{version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception ignored){}
-  String header="HyMusic "+version+" | Android API "+android.os.Build.VERSION.SDK_INT+"\n";
+  String header="HyMusic "+version+" | NewPipe | Android API "+android.os.Build.VERSION.SDK_INT+"\n";
   Runnable refresh=()->{
    String log=Trace.report();
    text.setText(header+(log.isEmpty()?"기록이 없습니다.":log));

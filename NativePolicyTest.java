@@ -51,6 +51,20 @@ public class NativePolicyTest {
   check(!NativePolicy.localMatch(title,"content://example/test","abcdefgh_-2"));
   check(!NativePolicy.localMatch(title+".bak","content://example/test",id));
   check(!NativePolicy.localMatch(null,null,id));
+  check(NativePolicy.savedVideo("여행 CLIP.MP4","file:///video"," clip "));
+  check(NativePolicy.savedVideo("영상.mkv","content://folder/document","영상"));
+  check(!NativePolicy.savedVideo("영상.mkv","content://folder/document","사진"));
+  check(!NativePolicy.savedVideo("영상.mp4","https://example.com/file",""));
+  check(!NativePolicy.savedVideo("영상.mp4.mp3","file:///test",""));
+  check(!NativePolicy.savedVideo(null,null,""));
+  for(int flags=0;flags<16;flags++){
+   check(NativePolicy.shouldSwitch((flags&1)!=0,(flags&2)!=0,(flags&4)!=0,(flags&8)!=0)==(flags==7));
+  }
+  check(EmbedPage.build(id).contains("autoplay:0"));
+  check(EmbedPage.build(id,true).contains("autoplay:1"));
+  check(EmbedPage.build(id,true).contains("onAutoplayBlocked"));
+  try{EmbedPage.build("bad-id",true);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  System.out.println("Offline library, fallback conditions, embedded playback options passed");
   System.out.println("Native retry, cancellation, access classification, redaction and local file matching passed");
  }
 }

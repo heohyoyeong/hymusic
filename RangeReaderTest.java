@@ -52,7 +52,17 @@ public class RangeReaderTest {
      r.open(0,-1);throw new AssertionError();
     }catch(IOException expected){check(path.equals("/bad")||((RangeReader.Status)expected).code==403);}
    }
-   System.out.println("8 HTTP range checks passed");
+   java.nio.file.Path output=java.nio.file.Files.createTempFile("hy-check",".bin");
+   try{
+    RangeReader.copy(url+"/short",Collections.emptyMap(),output.toFile());
+    check(Arrays.equals(data,java.nio.file.Files.readAllBytes(output)));
+    try{RangeReader.copy(url+"/denied",Collections.emptyMap(),output.toFile());throw new AssertionError();}
+    catch(RangeReader.Status expected){check(expected.code==403);}
+    Thread.currentThread().interrupt();
+    try{RangeReader.copy(url+"/",Collections.emptyMap(),output.toFile());throw new AssertionError();}
+    catch(InterruptedIOException ok){Thread.interrupted();}
+   }finally{java.nio.file.Files.deleteIfExists(output);}
+   System.out.println("11 HTTP range, transfer, refusal and cancellation checks passed");
   }finally{server.stop(0);}
  }
 }

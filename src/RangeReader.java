@@ -85,6 +85,22 @@ final class RangeReader implements Closeable {
   position+=n;
   return n;
  }
+ static void copy(String url,Map<String,String> headers,File file)throws IOException{
+  try(RangeReader reader=new RangeReader(url,headers)){
+   long expected=reader.open(0,-1),total=0;
+   byte[] block=new byte[65536];
+   try(OutputStream out=new BufferedOutputStream(new FileOutputStream(file))){
+    while(true){
+     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+     int n=reader.read(block,0,block.length);
+     if(n<0)break;
+     out.write(block,0,n);
+     total+=n;
+    }
+   }
+   if(total==0||(expected>=0&&total!=expected))throw new EOFException();
+  }
+ }
  public void close(){
   if(in!=null){try{in.close();}catch(IOException ignored){}in=null;}
   if(connection!=null){connection.disconnect();connection=null;}

@@ -14,6 +14,7 @@ import java.util.*;
 
 public class Main extends Activity implements ServiceConnection {
  Player p; Modes modes;
+ AccessDialog accessDialog;
  int mint=0xffa4f5ce,bg=0xff101818,card=0xff1c2929,gray=0xffa5baba;
  LinearLayout root,rows;
  TextView title,state,time,count,shuffle,folderLabel;
@@ -154,7 +155,7 @@ public class Main extends Activity implements ServiceConnection {
    find.setEnabled(false);hint.setText("검색 중…");results.setAdapter(null);
    new Thread(()->{
     try{
-     List<Tube.Clip> clips=Tube.search(getApplicationContext(),query);
+     List<Tube.Clip> clips=Tube.search(query);
      runOnUiThread(()->{
       if(isDestroyed()||!dialog.isShowing())return;
       find.setEnabled(true);hint.setText(clips.isEmpty()?"검색 결과가 없습니다":"저장할 영상을 선택하세요");
@@ -276,7 +277,7 @@ public class Main extends Activity implements ServiceConnection {
   }
  }
  boolean isResumedForPlayback;
- protected void onPause(){modes.pause();isResumedForPlayback=false;super.onPause();}
+ protected void onPause(){if(accessDialog!=null)accessDialog.cancel();modes.pause();isResumedForPlayback=false;super.onPause();}
  public void onServiceConnected(ComponentName n,IBinder b){
   p=((Player.Local)b).get();if(modes.showing)p.pause();
   last=-2;
@@ -284,5 +285,5 @@ public class Main extends Activity implements ServiceConnection {
   render();
  }
  public void onServiceDisconnected(ComponentName n){p=null;}
- protected void onDestroy(){modes.destroy();if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
+ protected void onDestroy(){if(accessDialog!=null)accessDialog.destroy();modes.destroy();if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
 }

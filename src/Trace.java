@@ -5,13 +5,15 @@ import java.net.*;
 import java.util.*;
 import java.util.regex.*;
 import javax.net.ssl.SSLException;
+import org.schabi.newpipe.extractor.exceptions.*;
 
 /** In-memory, bounded event log. No free-form text from media, servers or exceptions. */
 final class Trace {
- enum Job { SEARCH, NATIVE, YOUTUBE, DOWNLOAD, IMPORT }
+ enum Job { SEARCH, NATIVE, YOUTUBE, DOWNLOAD, IMPORT, PROBE }
  enum Step {
+  SELECTED, REFERENCE, PLAY_FORMAT, SAVE_FORMAT, NETWORK_CHANGED,
   START, CACHE, SEARCH_WEB, SEARCH_MOBILE, SEARCH_ENGINE, RESULTS, CANCEL, TIMEOUT,
-  LOCAL, LOCAL_UNAVAILABLE, RETRY, ELAPSED_MS, ENGINE_INIT, RESOLVE, PARSE, TRACK_COUNT, PREPARE, BUFFERING, READY, PLAYING,
+  LOCAL, LOCAL_UNAVAILABLE, FALLBACK, RETRY, ELAPSED_MS, ENGINE_INIT, RESOLVE, PARSE, TRACK_COUNT, PREPARE, BUFFERING, READY, PLAYING,
   PAUSED, FIRST_FRAME, ENDED, PLAYER_ERROR, RELEASE,
   VIDEO, AUDIO, COMBINED, HTTP, FIRST_BYTES, BYTES,
   WEB_READY, WEB_ERROR, WEB_NETWORK, WEB_BUFFERING,
@@ -57,6 +59,11 @@ final class Trace {
  static String reason(Throwable error){
   String other="UNKNOWN";
   for(int i=0;error!=null&&i<10;i++,error=error.getCause()){
+   if(error instanceof SignInConfirmNotBotException||error instanceof ReCaptchaException)return "HUMAN";
+   if(error instanceof AgeRestrictedContentException)return "AGE";
+   if(error instanceof PrivateContentException)return "PRIVATE";
+   if(error instanceof GeographicRestrictionException||error instanceof UnsupportedContentInCountryException)return "REGION";
+   if(error instanceof PaidContentException)return "PAID";
    if(error instanceof RangeReader.Status)return "HTTP_"+((RangeReader.Status)error).code;
    if(error instanceof VideoSearch.Failure){
     String code=((VideoSearch.Failure)error).reason;
