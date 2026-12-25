@@ -15,6 +15,7 @@ import java.util.*;
 public class Main extends Activity implements ServiceConnection {
  Player p; Modes modes;
  AccessDialog accessDialog;
+ final AccountCheck accountCheck=new AccountCheck();
  int mint=0xffa4f5ce,bg=0xff101818,card=0xff1c2929,gray=0xffa5baba;
  LinearLayout root,rows;
  TextView title,state,time,count,shuffle,folderLabel;
@@ -116,6 +117,7 @@ public class Main extends Activity implements ServiceConnection {
   startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*"}).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),5);}
  protected void onActivityResult(int req,int result,Intent data){
   super.onActivityResult(req,result,data);
+  if(accountCheck.result(this,req,result,data))return;
   if(result!=RESULT_OK||data==null||p==null)return;
   if(req==6){
    Uri tree=data.getData();
@@ -184,10 +186,6 @@ public class Main extends Activity implements ServiceConnection {
   new AlertDialog.Builder(this).setTitle(clip.title)
    .setMessage("MP4 · 최대 720p\n저장 위치  "+location+"\n\n다운로드 권한이 있는 영상만 저장하세요. 데이터 요금이 발생할 수 있습니다.")
    .setNegativeButton("취소",null)
-   .setNeutralButton("원본 보기",(a,b)->{
-    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(VideoLink.watch(clip.id))));}
-    catch(ActivityNotFoundException e){Toast.makeText(this,"영상을 열 앱이 없습니다",0).show();}
-   })
    .setPositiveButton("MP4 저장",(a,b)->{
     if(p==null||!p.progress.isEmpty()){Toast.makeText(this,"진행 중인 작업이 끝나면 다시 시도하세요",0).show();return;}
     dialog.dismiss();p.downloadVideo(clip,target);

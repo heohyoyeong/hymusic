@@ -26,7 +26,7 @@ final class Tube {
   try{
    log.mark(Trace.Step.ENGINE_INIT);
    PipeEngine.init();
-   log.mark(Trace.Step.FETCH);
+   log.mark(Trace.Step.RESOLVE);
    File video=new File(dir,"source.mp4"),audio=new File(dir,"source.m4a");
    String title;
    boolean separate;
@@ -38,6 +38,7 @@ final class Tube {
     log.value(Trace.Step.TRACK_COUNT,tracks.length);
     separate=tracks.length==2;
     title=info.title==null||info.title.isEmpty()?clip.title:info.title;
+    log.mark(Trace.Step.FETCH);
     RangeReader.copy(tracks[0].url,tracks[0].headers,video);
     log.value(Trace.Step.VIDEO_BYTES,video.length());
     if(separate){

@@ -21,6 +21,7 @@ final class TraceDialog {
    AccessDialog.show(a,clip!=null&&clip.localUri==null?clip.id:null);
   });
   layout.addView(check,-1,-2);
+  a.accountCheck.add(a,layout);
   ScrollView scroll=new ScrollView(a);
   scroll.setBackground(a.shape(a.bg,12));
   TextView text=new TextView(a);

@@ -1,16 +1,12 @@
 package kr.moonwave.music;
 
 import android.app.AlertDialog;
-import android.content.*;
 import android.net.*;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
-import androidx.browser.customtabs.CustomTabsClient;
-import androidx.browser.customtabs.CustomTabsIntent;
-import java.util.Collections;
 
-/** User-initiated, read-only comparison. Authentication stays with the browser. */
+/** User-initiated, read-only comparison. */
 final class AccessDialog {
  private final Main a;
  private final String target;
@@ -18,11 +14,12 @@ final class AccessDialog {
  private final Handler ui=new Handler(Looper.getMainLooper());
  private final TextView network,result;
  private final AlertDialog box;
- private final Button start,browser,original;
+ private final Button start;
  private final ConnectivityManager connectivity;
  private Thread worker;
  private Trace log;
  private AccessCheck.Result first;
+ private boolean fromMemory,ran;
  private Network initial;
  private Runnable timeout;
  private int generation;
@@ -42,18 +39,10 @@ final class AccessDialog {
   network=line(body,"",a.mint);
   line(body,compare?"선택 영상과 공개 기준 영상(Big Buck Bunny)의 형식만 차례로 조회합니다.":"공개 기준 영상(Big Buck Bunny)의 형식만 조회합니다.",a.gray);
   result=line(body,"재생하거나 파일을 저장하지 않습니다.",0xffffffff);
-  line(body,"브라우저에서 같은 영상을 열고 필요하면 YouTube에 직접 로그인하세요. 로그인 정보는 HyMusic에 전달되지 않습니다.",a.gray);
-  original=new Button(a);
-  original.setText("원본 열기");
-  original.setOnClickListener(v->a.modes.external(new Tube.Clip(target,"","")));
-  body.addView(original,-1,-2);
   box=new AlertDialog.Builder(a).setTitle("YouTube 연결 확인 · NewPipe").setView(scroll)
-    .setPositiveButton("조회 시작",null).setNegativeButton("닫기",null)
-    .setNeutralButton("브라우저 열기",null).show();
+    .setPositiveButton("조회 시작",null).setNegativeButton("닫기",null).show();
   start=box.getButton(AlertDialog.BUTTON_POSITIVE);
-  browser=box.getButton(AlertDialog.BUTTON_NEUTRAL);
   start.setOnClickListener(v->{if(worker!=null)cancel();else run();});
-  browser.setOnClickListener(v->openBrowser());
   box.setOnDismissListener(d->{cancel();if(a.accessDialog==this)a.accessDialog=null;});
   showNetwork();
  }
@@ -74,36 +63,30 @@ final class AccessDialog {
   }
   return active;
  }
- private void openBrowser(){
-  CustomTabsIntent tab=new CustomTabsIntent.Builder().setShowTitle(true).build();
-  String pkg;
-  try{pkg=CustomTabsClient.getPackageName(a,Collections.emptyList());}
-  catch(SecurityException e){pkg=null;}
-  if(pkg==null){
-   Toast.makeText(a,"기본 브라우저에서 맞춤 탭을 사용할 수 없습니다. 원본 열기를 이용하세요.",Toast.LENGTH_LONG).show();
-   return;
-  }
-  tab.intent.setPackage(pkg);
-  try{tab.launchUrl(a,Uri.parse(VideoLink.watch(target)));}
-  catch(ActivityNotFoundException|SecurityException e){
-   Toast.makeText(a,"브라우저를 열 수 없습니다",Toast.LENGTH_SHORT).show();
-  }
- }
  private void run(){
   if(a.modes.resolving!=null||a.modes.feed!=null||(a.p!=null&&!a.p.progress.isEmpty())){
    result.setText("진행 중인 검색·영상 연결·저장 작업이 끝난 후 다시 눌러 주세요.");return;
   }
   initial=showNetwork();
   if(initial==null){result.setText("네트워크에 연결한 후 다시 눌러 주세요.");return;}
-  start.setText("조회 취소");browser.setEnabled(false);original.setEnabled(false);
-  first=null;log=new Trace(Trace.Job.PROBE);
-  check(target,!compare);
+  start.setText("조회 취소");
+  log=new Trace(Trace.Job.PROBE);
+  first=compare&&!ran&&a.p!=null?a.p.videoState.recentFormats(target,initial,SystemClock.elapsedRealtime()):null;
+  ran=true;
+  fromMemory=first!=null;
+  if(fromMemory){
+   log.mark(Trace.Step.CACHE);
+   log.track(Trace.Step.SELECTED,Trace.Step.PLAY_FORMAT,first.playable?1:0);
+   log.track(Trace.Step.SELECTED,Trace.Step.SAVE_FORMAT,first.savable?1:0);
+   check(AccessCheck.SAMPLE,true);
+  }else check(target,!compare);
  }
+ private String firstLabel(){return fromMemory?"선택 영상 · 최근 2분 이내 확인\n":"선택 영상\n";}
  private void check(String id,boolean sample){
   final int key=++generation;
   Trace.Step phase=sample?Trace.Step.REFERENCE:Trace.Step.SELECTED;
   log.mark(phase);
-  result.setText((first==null?"":"선택 영상\n"+first.description()+"\n\n")+
+  result.setText((first==null?"":firstLabel()+first.description()+"\n\n")+
    (sample?"기준 영상":"선택 영상")+" 조회 중…");
   worker=new Thread(()->{
    try{
@@ -136,13 +119,13 @@ final class AccessDialog {
   }
   if(phase==Trace.Step.SELECTED){first=value;check(AccessCheck.SAMPLE,true);return;}
   log.mark(Trace.Step.DONE);
-  String report=(first==null?"":"선택 영상\n"+first.description()+"\n\n")+"기준 영상\n"+value.description();
+  String report=(first==null?"":firstLabel()+first.description()+"\n\n")+"기준 영상\n"+value.description();
   finish(report+"\n\n"+(first==null?AccessCheck.compare(value,null):AccessCheck.compare(first,value)));
  }
  private void finish(String text){
   generation++;
   if(timeout!=null)ui.removeCallbacks(timeout);
-  worker=null;start.setText("다시 조회");browser.setEnabled(true);original.setEnabled(true);result.setText(text);
+  worker=null;start.setText("다시 조회");result.setText(text);
  }
  void cancel(){
   if(worker==null)return;

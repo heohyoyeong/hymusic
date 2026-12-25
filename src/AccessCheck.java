@@ -41,7 +41,7 @@ final class AccessCheck {
   if(selected.networkError()&&sample.networkError())
    return "두 영상 모두 연결에 실패했습니다. 현재 네트워크와 YouTube 연결을 확인하세요.";
   if(selected.error!=null&&sample.error==null)
-   return "기준 영상은 조회됐습니다. 같은 영상이 브라우저에서 열리는지 확인하세요.";
+   return "기준 영상은 조회됐습니다. 선택 영상의 오류를 확인하세요.";
   if(selected.error==null&&sample.error==null)
    return "두 형식 목록을 받았습니다. 실제 재생과 저장은 별도 확인이 필요합니다.";
   if(selected.error==null)return "선택 영상만 조회됐습니다. 기준 영상은 비교에 사용할 수 없습니다.";

@@ -7,6 +7,15 @@ import org.schabi.newpipe.extractor.stream.*;
 
 final class PipeEngine {
  private static boolean ready;
+ private static final java.util.concurrent.atomic.AtomicBoolean warming=new java.util.concurrent.atomic.AtomicBoolean();
+ // Load the bundled engine once. Only explicit user actions may request clip information.
+ static void warmUp(){
+  if(!warming.compareAndSet(false,true))return;
+  new Thread(()->{
+   try{init();ServiceList.YouTube.getServiceId();}
+   catch(RuntimeException|LinkageError e){warming.set(false);}
+  },"video-init").start();
+ }
  static synchronized void init(){
   if(!ready){NewPipe.init(new PipeHttp());ready=true;}
  }

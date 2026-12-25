@@ -44,9 +44,6 @@ final class NativePolicy {
    default:return null;
   }
  }
- static boolean shouldSwitch(boolean enabled,boolean visible,boolean resumed,boolean local){
-  return enabled&&visible&&resumed&&!local;
- }
  static boolean savedVideo(String name,String uri,String query){
   if(name==null||uri==null||!(uri.startsWith("file://")||uri.startsWith("content://")))return false;
   String title=name.toLowerCase(java.util.Locale.ROOT);

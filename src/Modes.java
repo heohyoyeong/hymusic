@@ -16,8 +16,7 @@ final class Modes {
  final ScrollView music;
  final LinearLayout video,tabs,tools;
  final TextView left,right,download,status,library;
- boolean savedOnly,autoSwitch;
- final TextView switching;
+ boolean savedOnly;
  int savedRevision=-1;
  String savedQuery="";
  EditText input;
@@ -63,35 +62,16 @@ final class Modes {
   screen.setFullscreenButtonClickListener(b->expand(b));
   LinearLayout info=a.line(video,false);
   status=a.label(info,"",13,a.mint,44,true);status.setSingleLine(false);status.setMaxLines(2);status.setPadding(a.d(12),0,a.d(8),0);
-  alternate=a.label(info,"YouTube 재생",14,a.mint,46,false);
-  alternate.setPadding(a.d(8),0,a.d(12),0);
-  alternate.setVisibility(View.GONE);
-  alternate.setOnClickListener(v->{if(clip!=null){if(embedded==null)useEmbed(clip);else play(clip,true,false);}});
   list=new ListView(a);list.setDividerHeight(0);
   video.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.line(video,false);bottom.setPadding(a.d(12),a.d(4),a.d(12),a.d(8));
   TextView logs=a.label(bottom,"진단 로그",14,a.mint,48,false);
   logs.setPadding(a.d(6),0,a.d(14),0);logs.setOnClickListener(v->TraceDialog.show(a));
-  switching=a.label(bottom,"",13,a.mint,48,false);
-  switching.setPadding(0,0,a.d(12),0);
-  switching.setOnClickListener(v->new android.app.AlertDialog.Builder(a)
-    .setTitle("온라인 영상 재생")
-    .setMessage("자동 전환을 켜면 기본 재생을 먼저 시도합니다. 15초 안에 주소를 받지 못하거나 재생 시작에 실패하면 앱 안에서 YouTube 재생을 시도합니다. 다음 영상 선택부터 적용됩니다.")
-    .setPositiveButton("자동 전환 켜기",(d,w)->switchMode(true))
-    .setNegativeButton("기본 재생 유지",(d,w)->switchMode(false)).show());
   download=a.label(bottom,"",14,a.bg,46,true);
   download.setGravity(Gravity.CENTER);download.setBackground(a.shape(a.mint,16));
   download.setSingleLine(false);download.setMaxLines(2);
   download.setOnClickListener(v->requestDownload());
-  switchLabel();select(false);
- }
- boolean automatic(){return a.prefs().getBoolean("automaticVideoFallback",false);}
- void switchLabel(){
-  switching.setText(automatic()?"자동 전환 켬":"자동 전환 끔");
- }
- void switchMode(boolean enabled){
-  a.prefs().edit().putBoolean("automaticVideoFallback",enabled).apply();
-  switchLabel();
+  select(false);
  }
  void requestDownload(){
   Player service=a.p;
@@ -105,10 +85,12 @@ final class Modes {
   }
   Tube.Clip target=clip;
   if(target==null||target.localUri!=null||!service.progress.isEmpty()||resolving!=null)return;
-  String reason=service.accessFor(target.id);
-  if(reason==null){service.downloadVideo(target,a.folder());update();return;}
-  new android.app.AlertDialog.Builder(a).setTitle("MP4 저장 안내")
-   .setMessage(reason+".\n\n기본 재생과 MP4 저장은 같은 엔진을 사용합니다. YouTube 플레이어에서 시청해도 저장 권한이 전달되지는 않습니다.")
+  String code=service.downloadError(target.id);
+  if(code==null){service.downloadVideo(target,a.folder());update();return;}
+  new android.app.AlertDialog.Builder(a).setTitle("직전 MP4 저장 실패")
+   .setMessage(NativePolicy.explanation(code)+".\n\n"+("HUMAN".equals(code)?
+    "파일을 받기 전에 요청이 거절됐습니다. HyMusic에서 이 확인을 진행할 수 없습니다.":
+    "연결 확인에서 선택 영상과 기준 영상의 결과를 비교할 수 있습니다."))
    .setNegativeButton("닫기",null)
    .setNeutralButton("연결 확인",(d,w)->AccessDialog.show(a,target.id))
    .setPositiveButton("저장 재시도",(d,w)->{
@@ -171,7 +153,7 @@ final class Modes {
   if(saved){
    a.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
    savedQuery="";savedRows();
-  }else search(term);
+  }else {PipeEngine.warmUp();search(term);}
  }
  void savedRows(){
   List<Tube.Clip> files=new ArrayList<>();
@@ -302,8 +284,6 @@ final class Modes {
  Trace playback;
  Thread resolving;
  Runnable timer;
- android.webkit.WebView embedded;
- TextView alternate;
  final LinkedHashMap<String,List<VideoSearch.Item>> recent=new LinkedHashMap<>();
  void remember(String query,List<VideoSearch.Item> items){
   if(query.isEmpty()||items.isEmpty())return;
@@ -333,12 +313,11 @@ final class Modes {
   };
   timer.run();
  }
- void play(Tube.Clip c){play(c,true,automatic());}
- void play(Tube.Clip c,boolean trySaved,boolean allowSwitch){
+ void play(Tube.Clip c){play(c,true);}
+ void play(Tube.Clip c,boolean trySaved){
   release();clip=c;int key=playId;cancelFeed();
-  autoSwitch=allowSwitch&&c.localUri==null;
   if(a.p!=null)a.p.pause();
-  screen.setVisibility(View.VISIBLE);alternate.setVisibility(c.localUri==null?View.VISIBLE:View.GONE);update();
+  screen.setVisibility(View.VISIBLE);update();
   Trace log=playback=new Trace(Trace.Job.NATIVE);
   if(c.localUri!=null){
    log.mark(Trace.Step.LOCAL);
@@ -351,12 +330,13 @@ final class Modes {
     if(NativePolicy.localMatch(song.title,song.uri,c.id)){
      log.mark(Trace.Step.LOCAL);
      try{prepare(key,c,null,Uri.parse(song.uri));}
-     catch(RuntimeException e){log.failAt(Trace.Step.LOCAL,e);ui.post(()->{if(key==playId)play(c,false,autoSwitch);});}
+     catch(RuntimeException e){log.failAt(Trace.Step.LOCAL,e);ui.post(()->{if(key==playId)play(c,false);});}
      return;
     }
    }
   }
-  watch(key,c,"주소 확인",autoSwitch?15:NativePolicy.WAIT_SECONDS);
+  android.net.Network route=a.p==null?null:a.p.network();
+  watch(key,c,"주소 확인",NativePolicy.WAIT_SECONDS);
   resolving=new Thread(()->{
    try{
     log.mark(Trace.Step.ENGINE_INIT);
@@ -369,7 +349,8 @@ final class Modes {
     ui.post(()->{
      if(key!=playId)return;
      resolving=null;
-     if(a.p!=null)a.p.clearPlaybackRestriction(c.id);
+     if(a.p!=null)a.p.videoState.playback(c.id,route!=null&&route.equals(a.p.network())?route:null,
+       android.os.SystemClock.elapsedRealtime(),AccessCheck.formats(info));
      update();
      try{prepare(key,c,tracks,null);}catch(RuntimeException e){log.failAt(Trace.Step.PREPARE,e);failed(key,c,"플레이어 INIT");}
     });
@@ -378,9 +359,8 @@ final class Modes {
     log.fail(e);
     String code=Trace.reason(e);
     String explanation=NativePolicy.explanation(code);
+    if(a.p!=null)a.p.videoState.playback(c.id,null,android.os.SystemClock.elapsedRealtime(),null);
     if(explanation==null){failed(key,c,"주소 "+code);return;}
-    if(a.p!=null)a.p.rememberAccess(c.id,explanation,false);
-    if(switchIfNeeded(c))return;
     release();screen.setVisibility(View.GONE);
     if(full)expand(false);
     message(explanation+" · 상세",()->accessInfo(c,explanation));
@@ -390,7 +370,7 @@ final class Modes {
  }
  void accessInfo(Tube.Clip c,String reason){
   new android.app.AlertDialog.Builder(a).setTitle("기본 재생 안내")
-   .setMessage(reason+".\n\nYouTube 앱의 로그인은 HyMusic 기본 플레이어에 전달되지 않습니다. 연결 확인에서 브라우저와 기본 엔진을 비교하세요.")
+   .setMessage(reason+".\n\n재생에 필요한 영상 정보를 받지 못했습니다. 연결 확인에서 선택 영상과 기준 영상의 결과를 비교할 수 있습니다.")
    .setNeutralButton("연결 확인",(d,w)->AccessDialog.show(a,c.id))
    .setNegativeButton("닫기",null)
    .setPositiveButton("기본 재생 재시도",(d,w)->play(c)).show();
@@ -408,7 +388,7 @@ final class Modes {
   screen.setPlayer(player);
   player.addListener(new androidx.media3.common.Player.Listener(){
    public void onRenderedFirstFrame(){if(key==playId)log.mark(Trace.Step.FIRST_FRAME);}
-   public void onIsPlayingChanged(boolean playing){if(key==playId&&playing){autoSwitch=false;log.mark(Trace.Step.PLAYING);}}
+   public void onIsPlayingChanged(boolean playing){if(key==playId&&playing)log.mark(Trace.Step.PLAYING);}
    public void onPlayerError(PlaybackException e){
     if(key!=playId)return;
     log.value(Trace.Step.PLAYER_ERROR,e.errorCode);log.failAt(Trace.Step.PLAYER_ERROR,e);
@@ -424,7 +404,7 @@ final class Modes {
     if(local!=null){
      log.mark(Trace.Step.LOCAL_UNAVAILABLE);
      if(c.localUri!=null){failed(key,c,"저장 파일·폴더 권한 확인");return;}
-     ui.post(()->{if(key==playId)play(c,false,autoSwitch);});
+     ui.post(()->{if(key==playId)play(c,false);});
      return;
     }
     failed(key,c,"재생 "+code);
@@ -449,101 +429,38 @@ final class Modes {
   player.prepare();
   if(showing&&a.isResumedForPlayback)player.play();
  }
- boolean switchIfNeeded(Tube.Clip c){
-  if(!NativePolicy.shouldSwitch(autoSwitch,showing,a.isResumedForPlayback,c.localUri!=null)||playback==null)return false;
-  playback.mark(Trace.Step.FALLBACK);
-  useEmbed(c,true);
-  return true;
- }
  void failed(int key,Tube.Clip c,String code){
-  if(key!=playId||switchIfNeeded(c))return;
+  if(key!=playId)return;
   release();
   screen.setVisibility(View.GONE);
   if(full)expand(false);
-  if(code.startsWith("YouTube"))message(code+" · 원본 열기",()->external(c));else message(code+" · 다시 시도",()->play(c));
- }
- void useEmbed(Tube.Clip c){useEmbed(c,false);}
- void useEmbed(Tube.Clip c,boolean autoplay){
-  if(c==null||c.localUri!=null)return;
-  release();int key=playId;
-  Trace log=playback=new Trace(Trace.Job.YOUTUBE);
-  expand(false);screen.setVisibility(View.GONE);
-  if(a.p!=null)a.p.pause();
-  try{
-   android.webkit.WebView w=new android.webkit.WebView(a);
-   embedded=w;
-   video.addView(w,video.indexOfChild(screen),new LinearLayout.LayoutParams(-1,a.d(220)));
-   android.webkit.WebSettings settings=w.getSettings();
-   if(autoplay)settings.setMediaPlaybackRequiresUserGesture(false);
-   settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
-   settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
-   settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-   w.setWebChromeClient(new android.webkit.WebChromeClient(){
-    public void onReceivedTitle(android.webkit.WebView view,String title){
-     if(key!=playId||view!=embedded||title==null)return;
-     if(title.matches("HY_ERROR_[0-9]{1,4}")){
-      log.value(Trace.Step.WEB_ERROR,Integer.parseInt(title.substring(9)));
-      stopTimer();message("YouTube 오류 "+title.substring(9)+" · 원본 열기",()->external(c));
-     }else if(title.equals("HY_READY")||title.equals("HY_BLOCKED")||title.equals("HY_STATE_5")||title.equals("HY_STATE_2")){
-      log.mark(title.equals("HY_STATE_2")?Trace.Step.PAUSED:Trace.Step.WEB_READY);
-      stopTimer();message("YouTube · ▶ 누르기 / 원본 열기",()->external(c));
-     }else if(title.equals("HY_STATE_3")){
-      log.mark(Trace.Step.WEB_BUFFERING);if(timer==null)watch(key,c,"YouTube 버퍼링",20);
-     }else if(title.equals("HY_STATE_1")||title.equals("HY_STATE_0")){
-      log.mark(title.equals("HY_STATE_1")?Trace.Step.PLAYING:Trace.Step.ENDED);stopTimer();message("YouTube · "+c.title,()->external(c));
-     }
-    }
-   });
-   w.setWebViewClient(new android.webkit.WebViewClient(){
-    public boolean shouldOverrideUrlLoading(android.webkit.WebView v,android.webkit.WebResourceRequest req){
-     if(!req.isForMainFrame())return false;
-     if(req.hasGesture())external(c);
-     return true;
-    }
-    public void onReceivedError(android.webkit.WebView v,android.webkit.WebResourceRequest req,android.webkit.WebResourceError e){
-     if(key==playId&&req.isForMainFrame()){log.value(Trace.Step.WEB_NETWORK,e.getErrorCode());failed(key,c,"YouTube "+e.getErrorCode());}
-    }
-   });
-   alternate.setText("기본 재생");
-   watch(key,c,autoplay?"YouTube 전환":"YouTube 연결",20);
-   w.loadDataWithBaseURL("https://"+a.getPackageName()+"/",EmbedPage.build(c.id,autoplay),"text/html","UTF-8",null);
-  }catch(RuntimeException e){log.fail(e);failed(key,c,"YouTube 연결 실패");}
- }
- void external(Tube.Clip c){
-  try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(VideoLink.watch(c.id))));}
-  catch(android.content.ActivityNotFoundException e){message("연결할 앱이 없습니다",null);}
+  message(code+" · 다시 시도",()->play(c));
  }
  void release(){
-  autoSwitch=false;playId++;stopTimer();if(playback!=null){playback.mark(Trace.Step.RELEASE);playback=null;}
+  playId++;stopTimer();if(playback!=null){playback.mark(Trace.Step.RELEASE);playback=null;}
   if(resolving!=null){resolving.interrupt();resolving=null;}
   screen.setPlayer(null);if(player!=null){player.release();player=null;}
-  if(embedded!=null){
-   android.webkit.WebView w=embedded;embedded=null;
-   video.removeView(w);w.stopLoading();w.destroy();
-  }
-  if(alternate!=null)alternate.setText("YouTube 재생");
  }
 
  void update(){
   if(!showing)return;
   if(savedOnly&&a.p!=null&&savedRevision!=a.p.revision)savedRows();
   boolean fetching=a.p!=null&&a.p.fetch!=null;
-  switching.setVisibility(savedOnly||fetching?View.GONE:View.VISIBLE);
   download.setVisibility(savedOnly&&!fetching?View.GONE:View.VISIBLE);
   String busy=a.p==null?"연결 중…":a.p.progress;
   boolean selected=clip!=null&&clip.localUri==null;
-  String access=selected&&a.p!=null?a.p.accessFor(clip.id):null;
+  String access=selected&&a.p!=null?a.p.downloadError(clip.id):null;
   download.setEnabled(fetching||(selected&&busy.isEmpty()&&resolving==null));
   download.setAlpha(download.isEnabled()?1f:.6f);
   download.setText(fetching?busy+" · 취소":!busy.isEmpty()?busy:!selected?"영상을 선택하세요":
-    resolving!=null?"주소 확인 중…":access!=null?"저장 제한 · 상세":"MP4 다운로드");
+    resolving!=null?"주소 확인 중…":access!=null?"저장 실패 · 상세":"MP4 다운로드");
  }
- void close(){release();alternate.setVisibility(View.GONE);clip=null;expand(false);screen.setVisibility(View.GONE);if(savedOnly)savedRows();else message(term.isEmpty()?"음악 홈":"검색 결과",null);update();}
+ void close(){release();clip=null;expand(false);screen.setVisibility(View.GONE);if(savedOnly)savedRows();else message(term.isEmpty()?"음악 홈":"검색 결과",null);update();}
  boolean back(){
   if(!showing)return false;
   if(full)expand(false);else if(clip!=null)close();else if(savedOnly){if(!savedQuery.isEmpty())browse(true);else select(false);}else if(!term.isEmpty()){input.setText("");search("");}else select(false);
   return true;
  }
- void pause(){autoSwitch=false;if(player!=null)player.pause();if(embedded!=null){release();message("YouTube 다시 열기",()->useEmbed(clip));}}
+ void pause(){if(player!=null)player.pause();}
  void destroy(){cancelFeed();release();images.shutdownNow();}
 }

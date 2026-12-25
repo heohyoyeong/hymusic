@@ -3,6 +3,7 @@ buildscript {
  dependencies { classpath 'com.android.tools.build:gradle:8.5.2' }
 }
 apply plugin: 'com.android.application'
+def accountCheck = providers.gradleProperty('hyAccountCheck').orNull == 'true'
 repositories {
  mavenCentral()
  google()
@@ -18,12 +19,12 @@ android {
   applicationId 'kr.moonwave.music'
   minSdk 26
   targetSdk 34
-  versionCode 14
-  versionName '0.14'
+  versionCode 15
+  versionName accountCheck ? '0.15-account-test' : '0.15'
  }
  sourceSets.main {
   manifest.srcFile 'AndroidManifest.xml'
-  java.srcDirs=['src']
+  java.srcDirs=['src', accountCheck ? 'account-check/enabled' : 'account-check/disabled']
   res.srcDirs=['res']
  }
  compileOptions {
@@ -39,23 +40,23 @@ dependencies {
  checksClasspath 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1'
  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
  implementation extractor
+ if (accountCheck) implementation 'com.google.android.gms:play-services-auth:22.0.0'
  implementation 'androidx.media3:media3-exoplayer:1.3.1'
  implementation 'androidx.media3:media3-ui:1.3.1'
- implementation 'androidx.browser:browser:1.8.0'
 }
 
 // Keep the command-line test programs independent from the Android framework.
 tasks.register('compilePlayerChecks', JavaCompile) {
- source = files(fileTree(projectDir) { include '*Test.java' },
-  fileTree('src') { include 'AccessCheck.java','DownloadWatch.java','EmbedPage.java',
+ source = files('account-check/AccountDataTest.java','account-check/enabled/AccountData.java',fileTree(projectDir) { include '*Test.java' },
+  fileTree('src') { include 'AccessCheck.java','DownloadWatch.java',
    'NativePolicy.java','Order.java','PipeEngine.java','PipeHttp.java','RangeReader.java',
-   'StreamInfo.java','Trace.java','VideoLink.java','VideoSearch.java' })
+   'StreamInfo.java','Trace.java','VideoLink.java','VideoSearch.java','VideoState.java' })
  classpath = configurations.checksClasspath
  destinationDirectory = layout.buildDirectory.dir('player-checks')
  options.encoding = 'UTF-8'
 }
-def playerChecks = ['OrderTest','VideoLinkTest','VideoSearchTest','StreamInfoTest',
- 'RangeReaderTest','TraceTest','NativePolicyTest','DownloadWatchTest','AccessCheckTest'].collect { name ->
+def playerChecks = ['AccountDataTest','OrderTest','VideoLinkTest','VideoSearchTest','StreamInfoTest',
+ 'RangeReaderTest','TraceTest','NativePolicyTest','DownloadWatchTest','AccessCheckTest','VideoStateTest'].collect { name ->
  tasks.register("run" + name, JavaExec) {
   dependsOn 'compilePlayerChecks'
   classpath = files(layout.buildDirectory.dir('player-checks'), configurations.checksClasspath)
