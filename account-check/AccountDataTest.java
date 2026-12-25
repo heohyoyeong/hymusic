@@ -25,6 +25,17 @@ public final class AccountDataTest {
   String embed=video("{\"embedHtml\":\"<iframe>private</iframe>\",\"embedWidth\":720}");
   check(embed.contains("웹 삽입")&&!embed.contains("private"));
   check(video("{\"newField\":\"private\"}").contains("추가 확인"));
+  check("ok".equals(AccountData.readResult(-1,-1,()->"ok")));
+  check(AccountData.readResult(0,-1,()->"invalid")==null);
+  check(AccountData.readResult(0,-1,null)==null);
+  check(AccountData.readResult(-1,-1,null)==null);
+  try{
+   AccountData.readResult(0,-1,()->{throw new java.io.IOException("mock");});
+   throw new AssertionError("canceled result hid error");
+  }catch(java.io.IOException expected){cases++;}
+  check(AccountData.noResult(0,false).contains("EMPTY 0"));
+  check(AccountData.noResult(0,true).contains("RESULT 0"));
+  for(int code:new int[]{7,8,10,15,16,99})check(AccountData.failure("test",code).contains("("+code+")"));
   System.out.println(cases+" Google API offline response and destination checks passed");
  }
 }

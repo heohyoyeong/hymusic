@@ -272,6 +272,7 @@ public class Main extends Activity implements ServiceConnection {
  }
  protected void onResume(){
   super.onResume();isResumedForPlayback=true;
+  accountCheck.resume(this);
   refresh();
  }
  void refresh(){

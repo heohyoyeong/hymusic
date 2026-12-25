@@ -7,6 +7,28 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Test variant only. Never follow a redirect with the credential or render HTML. */
 final class AccountData {
+ interface ResultReader<T>{T read()throws Exception;}
+ static <T> T readResult(int code,int ok,ResultReader<T> reader)throws Exception{
+  if(reader==null)return null;
+  // A canceled activity may still carry a specific Google API error.
+  T result=reader.read();
+  return code==ok?result:null;
+ }
+ static String noResult(int code,boolean data){
+  return (data?"Google 승인이 완료되지 않았습니다 (RESULT ":"Google에서 승인 결과를 받지 못했습니다 (EMPTY ")+code+"). 다시 시도하세요.";
+ }
+ static String failure(String phase,int status){
+  String message;
+  switch(status){
+   case 7:message="Google 서버에 연결하지 못했습니다. 네트워크를 확인하세요.";break;
+   case 10:message="개발자가 앱 등록과 서명 설정을 확인해야 합니다.";break;
+   case 16:message="Google이 승인 절차 종료를 알렸습니다. 취소 사유는 제공되지 않았습니다.";break;
+   case 15:message="응답 시간이 초과됐습니다. 다시 시도하세요.";break;
+   case 8:message="Google 서비스 내부 오류입니다. 잠시 후 다시 시도하세요.";break;
+   default:message="계정 연결을 완료하지 못했습니다.";
+  }
+  return phase+" ("+status+") · "+message;
+ }
  static String endpoint(String id){
   if(id==null||!id.matches("[A-Za-z0-9_-]{11}"))throw new IllegalArgumentException();
   return "https://youtube.googleapis.com/youtube/v3/videos?part=player&id="+id;

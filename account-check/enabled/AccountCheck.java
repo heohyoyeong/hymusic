@@ -17,6 +17,7 @@ final class AccountCheck {
  private static final String PREVIOUS="youtubePermissionGrantedBefore";
  private String pending;
  private boolean awaitingGoogle,approved;
+ private PendingIntent deferred;
  private TextView state,target,detail;
  private Button connect,check;
  private ProgressBar progress;
@@ -96,21 +97,36 @@ final class AccountCheck {
    Identity.getAuthorizationClient(a).authorize(request)
     .addOnSuccessListener(r->{
      if(a.isDestroyed()||a.isFinishing())return;
-     if(!a.isResumedForPlayback||!a.modes.inAccount){cancel();return;}
+     if(!a.modes.inAccount){stop("탭을 이동하여 승인을 중단했습니다.");return;}
      if(!r.hasResolution()){use(a,r);return;}
-     try{
-      awaitingGoogle=true;
-      a.startIntentSenderForResult(r.getPendingIntent().getIntentSender(),REQUEST,null,0,0,0);
-     }catch(Exception e){failed(e);}
+     deferred=r.getPendingIntent();
+     if(deferred==null){stop("Google 승인 창 정보를 받지 못했습니다 (NO_PROMPT).");return;}
+     resume(a);
     }).addOnFailureListener(this::failed).addOnCanceledListener(this::cancel);
   }catch(RuntimeException e){failed(e);}
+ }
+ void resume(Main a){
+  if(deferred==null||!a.isResumedForPlayback)return;
+  if(!a.modes.inAccount){stop("탭을 이동하여 승인을 중단했습니다.");return;}
+  PendingIntent prompt=deferred;deferred=null;
+  try{
+   awaitingGoogle=true;
+   state.setText("Google 승인 대기 중…");
+   a.startIntentSenderForResult(prompt.getIntentSender(),REQUEST,null,0,0,0);
+  }catch(IntentSender.SendIntentException|RuntimeException e){
+   stop("Google 승인 창을 열지 못했습니다 (PROMPT). 다시 시도하세요.");
+  }
  }
  boolean result(Main a,int req,int code,Intent data){
   if(req!=REQUEST)return false;
   awaitingGoogle=false;
-  if(pending==null||code!=Activity.RESULT_OK||data==null){cancel();return true;}
-  try{use(a,Identity.getAuthorizationClient(a).getAuthorizationResultFromIntent(data));}
-  catch(Exception e){failed(e);}
+  if(pending==null){stop("연결 요청이 만료됐습니다 (STATE). 다시 시도하세요.");return true;}
+  try{
+   AuthorizationResult r=AccountData.readResult(code,Activity.RESULT_OK,
+     data==null?null:()->Identity.getAuthorizationClient(a).getAuthorizationResultFromIntent(data));
+   if(r==null)stop(AccountData.noResult(code,data!=null));
+   else use(a,r);
+  }catch(Exception e){stop(AccountData.failure("승인 응답",status(e)));}
   return true;
  }
  private void use(Main a,AuthorizationResult r){
@@ -136,14 +152,11 @@ final class AccountCheck {
    });
   },"google-check").start();
  }
- private void failed(Exception e){
-  int status=e instanceof ApiException?((ApiException)e).getStatusCode():-1;
-  if(status==16){cancel();return;}
-  stop(status==10?"앱의 Google 등록 설정을 확인해야 합니다 (10).":"Google 계정 승인 실패 ("+status+")");
- }
- private void cancel(){stop("계정 연결이 취소됐습니다.");}
+ private int status(Exception e){return e instanceof ApiException?((ApiException)e).getStatusCode():-1;}
+ private void failed(Exception e){stop(AccountData.failure("승인 요청",status(e)));}
+ private void cancel(){stop("Google 승인 요청이 완료되기 전에 종료됐습니다 (TASK).");}
  private void stop(String message){
-  pending=null;awaitingGoogle=false;approved=false;
+  deferred=null;pending=null;awaitingGoogle=false;approved=false;
   state.setText(message);connect.setText("Google 계정으로 계속");busy(false);
  }
 }
