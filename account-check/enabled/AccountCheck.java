@@ -2,69 +2,148 @@ package kr.moonwave.music;
 
 import android.app.*;
 import android.content.*;
+import android.graphics.*;
+import android.os.Bundle;
+import android.view.*;
 import android.widget.*;
 import java.util.Collections;
 import com.google.android.gms.auth.api.identity.*;
 import com.google.android.gms.common.api.*;
 
-/** Deliberately scoped to the account test variant. */
+/** Google authorization is scoped to the Data API. Never persist or forward a token. */
 final class AccountCheck {
  private static final int REQUEST=4173;
  private static final String READ="https://www.googleapis.com/auth/youtube.readonly";
+ private static final String PREVIOUS="youtubePermissionGrantedBefore";
  private String pending;
- void add(Main a,LinearLayout layout){
-  Button check=new Button(a);check.setText("Google 계정으로 영상 정보 확인");
-  layout.addView(check,-1,-2);
-  check.setOnClickListener(v->{
-   if(pending!=null){Toast.makeText(a,"이미 확인 중입니다",Toast.LENGTH_SHORT).show();return;}
-   Tube.Clip clip=a.modes.clip;
-   boolean selected=clip!=null&&clip.localUri==null;
-   String id=AccessCheck.target(selected?clip.id:null);
-   new AlertDialog.Builder(a).setTitle("Google 계정 연결 테스트")
-    .setMessage((selected?"선택한 영상":"공개 기준 영상 Big Buck Bunny")+"의 플레이어 정보를 확인합니다. Google에서 YouTube 계정 읽기 권한을 요청합니다.\n\n토큰은 Google API에만 전송하고 앱에 저장하지 않습니다. 동의한 권한은 Google 계정에서 해제할 수 있습니다.\n\n이 테스트는 영상을 재생하거나 저장하지 않으며 사람 인증을 완료하지 않습니다.")
-    .setPositiveButton("계정 선택 및 확인",(d,w)->start(a,id)).setNegativeButton("취소",null).show();
-  });
+ private boolean awaitingGoogle,approved;
+ private TextView state,target,detail;
+ private Button connect,check;
+ private ProgressBar progress;
+
+ private TextView text(Main a,LinearLayout parent,String value,int size,int color,int bottom){
+  TextView v=new TextView(a);
+  v.setText(value);v.setTextColor(color);v.setTextSize(size);
+  v.setLineSpacing(a.d(3),1);v.setPadding(0,0,0,a.d(bottom));
+  parent.addView(v,-1,-2);return v;
+ }
+ private Button action(Main a,LinearLayout parent,String label,boolean primary){
+  Button b=new Button(a);b.setAllCaps(false);b.setText(label);b.setTextSize(16);
+  b.setTextColor(primary?Color.BLACK:a.mint);
+  b.setBackground(a.shape(primary?Color.WHITE:a.bg,24));
+  b.setMinHeight(a.d(50));b.setPadding(a.d(12),a.d(10),a.d(12),a.d(10));
+  parent.addView(b,-1,-2);return b;
+ }
+ private LinearLayout card(Main a,LinearLayout root){
+  LinearLayout panel=new LinearLayout(a);panel.setOrientation(LinearLayout.VERTICAL);
+  panel.setBackground(a.shape(a.card,20));panel.setPadding(a.d(18),a.d(18),a.d(18),a.d(18));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+  lp.bottomMargin=a.d(16);root.addView(panel,lp);return panel;
+ }
+ View panel(Main a){
+  ScrollView scroll=new ScrollView(a);
+  LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);
+  body.setPadding(a.d(20),a.d(22),a.d(20),a.d(30));scroll.addView(body,-1,-2);
+  text(a,body,"Google 계정",26,Color.WHITE,18).setTypeface(Typeface.DEFAULT_BOLD);
+  LinearLayout auth=card(a,body);
+  state=text(a,auth,a.prefs().getBoolean(PREVIOUS,false)?"이전 연결 있음 · 권한 확인 필요":"연결 전",17,a.mint,8);
+  state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+  text(a,auth,"YouTube 계정 읽기 권한을 요청합니다. 승인하면 선택한 영상의 정보를 확인할 수 있습니다.",14,a.gray,16);
+  progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
+  progress.setIndeterminate(true);progress.setVisibility(View.GONE);auth.addView(progress,-1,a.d(12));
+  connect=action(a,auth,"Google 계정으로 계속",true);
+  connect.setOnClickListener(v->start(a,""));
+  LinearLayout info=card(a,body);
+  text(a,info,"영상 정보 확인",17,Color.WHITE,6).setTypeface(Typeface.DEFAULT_BOLD);
+  target=text(a,info,"",14,a.gray,12);target.setMaxLines(3);target.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  check=action(a,info,"계정으로 조회",false);
+  check.setOnClickListener(v->start(a,selected(a)));
+  detail=text(a,info,"",14,a.mint,0);detail.setPadding(0,a.d(12),0,0);
+  detail.setVisibility(View.GONE);detail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+  text(a,body,"계정 연결은 영상 정보 조회에만 사용됩니다. 기본 재생과 MP4 저장의 사람 확인은 해결되지 않았습니다.",14,a.gray,12);
+  text(a,body,"접근 토큰은 앱에 저장하지 않습니다. 권한은 Google 계정의 서드 파티 연결에서 해제할 수 있습니다.",13,a.gray,0);
+  busy(false);
+  return scroll;
+ }
+ private String selected(Main a){
+  Tube.Clip c=a.modes.clip;
+  return AccessCheck.target(c!=null&&c.localUri==null?c.id:null);
+ }
+ private String displayed;
+ void opened(Main a){
+  Tube.Clip c=a.modes.clip;
+  String id=selected(a);
+  if(!id.equals(displayed))detail.setVisibility(View.GONE);
+  displayed=id;
+  target.setText(c!=null&&c.localUri==null?"선택 영상 · "+c.title:"기준 영상 · Big Buck Bunny");
+ }
+ void save(Bundle b){if(awaitingGoogle)b.putString("awaitGoogle",pending);}
+ void restore(Bundle b){
+  if(b==null||!b.containsKey("awaitGoogle"))return;
+  pending=b.getString("awaitGoogle");awaitingGoogle=true;
+  state.setText("Google 승인 대기 중");busy(true);
+ }
+ private void busy(boolean value){
+  progress.setVisibility(value?View.VISIBLE:View.GONE);
+  connect.setEnabled(!value);connect.setAlpha(value?.65f:1f);
+  check.setEnabled(!value&&approved);check.setAlpha(check.isEnabled()?1f:.5f);
  }
  private void start(Main a,String id){
   if(pending!=null)return;
-  pending=id;
+  pending=id;busy(true);state.setText("Google 계정 확인 중…");detail.setVisibility(View.GONE);
   try{
    AuthorizationRequest request=AuthorizationRequest.builder().setRequestedScopes(Collections.singletonList(new Scope(READ))).build();
    Identity.getAuthorizationClient(a).authorize(request)
     .addOnSuccessListener(r->{
      if(a.isDestroyed()||a.isFinishing())return;
-     if(!a.isResumedForPlayback){pending=null;return;}
+     if(!a.isResumedForPlayback||!a.modes.inAccount){cancel();return;}
      if(!r.hasResolution()){use(a,r);return;}
      try{
+      awaitingGoogle=true;
       a.startIntentSenderForResult(r.getPendingIntent().getIntentSender(),REQUEST,null,0,0,0);
-     }catch(Exception e){failed(a,e);}
-    }).addOnFailureListener(e->failed(a,e)).addOnCanceledListener(()->pending=null);
-  }catch(RuntimeException e){failed(a,e);}
+     }catch(Exception e){failed(e);}
+    }).addOnFailureListener(this::failed).addOnCanceledListener(this::cancel);
+  }catch(RuntimeException e){failed(e);}
  }
  boolean result(Main a,int req,int code,Intent data){
   if(req!=REQUEST)return false;
-  if(pending==null||code!=Activity.RESULT_OK||data==null){pending=null;return true;}
+  awaitingGoogle=false;
+  if(pending==null||code!=Activity.RESULT_OK||data==null){cancel();return true;}
   try{use(a,Identity.getAuthorizationClient(a).getAuthorizationResultFromIntent(data));}
-  catch(Exception e){failed(a,e);}
+  catch(Exception e){failed(e);}
   return true;
  }
  private void use(Main a,AuthorizationResult r){
   String token=r.getAccessToken(),id=pending;
   if(id==null||token==null||token.isEmpty()||!r.getGrantedScopes().contains(READ)){
-   done(a,"YouTube 읽기 권한을 받지 못했습니다.");return;
+   stop("YouTube 읽기 권한을 받지 못했습니다.");return;
   }
-  Toast.makeText(a,"Google 승인 완료 · 영상 정보 확인 중",Toast.LENGTH_SHORT).show();
+  approved=true;state.setText("연결됨 · YouTube 읽기 권한 승인");
+  connect.setText("연결 다시 확인");
+  a.prefs().edit().putBoolean(PREVIOUS,true).apply();
+  if(id.isEmpty()){pending=null;busy(false);return;}
+  detail.setVisibility(View.VISIBLE);detail.setText("영상 정보 조회 중…");
   new Thread(()->{
-   try{String message=AccountData.query(id,token);a.runOnUiThread(()->done(a,message));}
-   catch(Exception e){a.runOnUiThread(()->done(a,"Google 승인 후 YouTube API 응답을 확인하지 못했습니다."));}
+   String message;
+   try{message=AccountData.query(id,token);}
+   catch(Exception e){message="영상 정보를 가져오지 못했습니다. 연결을 확인하세요.";}
+   String result=message;
+   a.runOnUiThread(()->{
+    if(a.isDestroyed()||a.isFinishing())return;
+    if(result.contains("(401)")){stop("Google 계정 승인을 다시 확인하세요.");return;}
+    pending=null;busy(false);
+    if(id.equals(displayed)){detail.setText(result);detail.setVisibility(View.VISIBLE);}
+   });
   },"google-check").start();
  }
- private void failed(Main a,Exception e){
+ private void failed(Exception e){
   int status=e instanceof ApiException?((ApiException)e).getStatusCode():-1;
-  done(a,status==10?"Google Cloud의 Android 앱 등록과 서명 지문을 확인하세요 (10).":"Google 계정 승인 실패 ("+status+")");
+  if(status==16){cancel();return;}
+  stop(status==10?"앱의 Google 등록 설정을 확인해야 합니다 (10).":"Google 계정 승인 실패 ("+status+")");
  }
- private void done(Main a,String message){
-  pending=null;
-  if(!a.isFinishing()&&!a.isDestroyed())new AlertDialog.Builder(a).setTitle("계정 테스트 결과").setMessage(message).setPositiveButton("닫기",null).show();
+ private void cancel(){stop("계정 연결이 취소됐습니다.");}
+ private void stop(String message){
+  pending=null;awaitingGoogle=false;approved=false;
+  state.setText(message);connect.setText("Google 계정으로 계속");busy(false);
  }
 }

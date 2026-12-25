@@ -103,6 +103,10 @@ public class Main extends Activity implements ServiceConnection {
   shuffle.setOnClickListener(v->{if(p!=null){p.shuffle();render();}});
   count=label(root,"재생목록",18,Color.WHITE,62,false);rows=line(root,true);
   bindService(new Intent(this,Player.class),this,BIND_AUTO_CREATE);
+  if(b!=null&&b.getBoolean("accountTab")){
+   this.modes.openAccount();this.modes.returnVideo=b.getBoolean("returnVideo");
+   accountCheck.restore(b);
+  }
   if(b==null)receiveLink(getIntent());
  }
  SharedPreferences prefs(){return getSharedPreferences("songs",0);}
@@ -115,6 +119,12 @@ public class Main extends Activity implements ServiceConnection {
  void pick(){
   if(p==null||!p.progress.isEmpty())return;
   startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*"}).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),5);}
+ protected void onSaveInstanceState(Bundle b){
+  super.onSaveInstanceState(b);
+  b.putBoolean("accountTab",modes.inAccount);
+  b.putBoolean("returnVideo",modes.returnVideo);
+  accountCheck.save(b);
+ }
  protected void onActivityResult(int req,int result,Intent data){
   super.onActivityResult(req,result,data);
   if(accountCheck.result(this,req,result,data))return;
@@ -268,7 +278,7 @@ public class Main extends Activity implements ServiceConnection {
   if(p!=null&&isResumedForPlayback)p.scan(folder(),()->{if(!isDestroyed())startIfIdle();});
  }
  void startIfIdle(){
-  if(modes.showing||!launchPending||p==null||!isResumedForPlayback)return;
+  if(modes.showing||modes.inAccount||!launchPending||p==null||!isResumedForPlayback)return;
   launchPending=false;
   if(p.mp==null&&!p.list.isEmpty()&&p.progress.isEmpty()){
    p.load(p.order.startShuffled(p.list.size()));

@@ -14,6 +14,9 @@ import java.util.concurrent.*;
 final class Modes {
  final Main a;
  final ScrollView music;
+ final TextView login;
+ final View accountPanel;
+ boolean inAccount,returnVideo;
  final LinearLayout video,tabs,tools;
  final TextView left,right,download,status,library;
  boolean savedOnly;
@@ -36,6 +39,12 @@ final class Modes {
   tabs=a.line(frame,false);tabs.setPadding(a.d(12),a.d(6),a.d(12),a.d(6));
   left=a.label(tabs,"음악",16,a.mint,44,true);
   right=a.label(tabs,"영상",16,a.mint,44,true);
+  accountPanel=a.accountCheck.panel(a);
+  login=accountPanel==null?null:a.label(tabs,"로그인",16,a.mint,44,true);
+  if(login!=null){
+   frame.addView(accountPanel,new LinearLayout.LayoutParams(-1,0,1));
+   login.setOnClickListener(v->openAccount());
+  }
   left.setOnClickListener(v->select(false));
   right.setOnClickListener(v->{if(showing){term="";browse(false);}else select(true);});
   frame.addView(music,new LinearLayout.LayoutParams(-1,0,1));
@@ -108,7 +117,19 @@ final class Modes {
   t.setGravity(Gravity.CENTER);t.setTextColor(active?a.bg:a.mint);
   t.setBackground(a.shape(active?a.mint:a.bg,16));t.setSelected(active);
  }
+ void openAccount(){
+  if(login==null||inAccount)return;
+  returnVideo=showing;inAccount=true;showing=false;a.launchPending=false;
+  pause();
+  a.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
+  music.setVisibility(View.GONE);video.setVisibility(View.GONE);
+  style(left,false);style(right,false);style(login,true);
+  a.accountCheck.opened(a);
+  accountPanel.setVisibility(View.VISIBLE);
+ }
  void select(boolean open){
+  inAccount=false;
+  if(login!=null){style(login,false);accountPanel.setVisibility(View.GONE);}
   showing=open;style(left,!open);style(right,open);
   music.setVisibility(open?View.GONE:View.VISIBLE);video.setVisibility(open?View.VISIBLE:View.GONE);
   if(open){
@@ -457,6 +478,7 @@ final class Modes {
  }
  void close(){release();clip=null;expand(false);screen.setVisibility(View.GONE);if(savedOnly)savedRows();else message(term.isEmpty()?"음악 홈":"검색 결과",null);update();}
  boolean back(){
+  if(inAccount){select(returnVideo);return true;}
   if(!showing)return false;
   if(full)expand(false);else if(clip!=null)close();else if(savedOnly){if(!savedQuery.isEmpty())browse(true);else select(false);}else if(!term.isEmpty()){input.setText("");search("");}else select(false);
   return true;

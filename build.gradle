@@ -19,8 +19,8 @@ android {
   applicationId 'kr.moonwave.music'
   minSdk 26
   targetSdk 34
-  versionCode 15
-  versionName accountCheck ? '0.15-account-test' : '0.15'
+  versionCode 16
+  versionName accountCheck ? '0.16-account-test' : '0.16'
  }
  sourceSets.main {
   manifest.srcFile 'AndroidManifest.xml'
