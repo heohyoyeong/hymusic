@@ -21,8 +21,14 @@ final class OfficialPlayer {
   settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   settings.setDomStorageEnabled(true);
   settings.setMediaPlaybackRequiresUserGesture(false);
+  settings.setJavaScriptCanOpenWindowsAutomatically(false);
+  settings.setSupportMultipleWindows(true);
   settings.setJavaScriptEnabled(true);
+  web.setDownloadListener((url,userAgent,disposition,type,size)->{});
   web.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onCreateWindow(WebView view,boolean dialog,boolean gesture,android.os.Message result){
+    return false;
+   }
    public void onReceivedTitle(WebView v,String title){
     if(dead||!EmbedPage.event(title))return;
     String[] parts=title.split("_");
@@ -31,9 +37,8 @@ final class OfficialPlayer {
   });
   web.setWebViewClient(new WebViewClient(){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
-    if(!request.isForMainFrame())return false;
-    if(request.hasGesture())send("EXTERNAL",0);
-    return true;
+    // Keep the player document in place, including when the installed YouTube app handles links.
+    return request.isForMainFrame()||!"https".equalsIgnoreCase(request.getUrl().getScheme());
    }
    public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError error){
     if(request.isForMainFrame())send("NETWORK",error.getErrorCode());
@@ -46,7 +51,6 @@ final class OfficialPlayer {
  void send(String name,int code){
   ui.post(()->{
    if(dead)return;
-   if(paused&&name.equals("EXTERNAL"))return;
    if(paused&&name.equals("STATE")&&code==1){pause();return;}
    listener.event(name,code);
   });

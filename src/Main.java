@@ -187,63 +187,23 @@ public class Main extends Activity implements ServiceConnection {
   p.importFiles(files,folder());
  }
  void added(int i){p.save();last=-2;if(p.mp==null)p.select(i);render();}
- void youtube(String initial){
-  LinearLayout box=new LinearLayout(this);
-  box.setOrientation(1);box.setPadding(d(18),d(8),d(18),d(6));
-  EditText input=new EditText(this);
-  input.setSingleLine();input.setHint("검색어 또는 YouTube 링크");input.setText(initial);
-  input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-  box.addView(input,-1,-2);
-  Button find=new Button(this);find.setText("검색");box.addView(find,-1,-2);
-  TextView hint=label(box,"저장 권한이 있는 영상만 선택하세요.",13,gray,36,false);
-  ListView results=new ListView(this);
-  box.addView(results,-1,Math.min(d(340),getResources().getDisplayMetrics().heightPixels/2));
-  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("YouTube").setView(box).setNegativeButton("닫기",null).show();
-  find.setOnClickListener(v->{
-   String query=input.getText().toString().trim();
-   if(query.isEmpty()||query.length()>500){input.setError("검색어나 영상 주소를 확인하세요");return;}
-   getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0);
-   find.setEnabled(false);hint.setText("검색 중…");results.setAdapter(null);
-   new Thread(()->{
-    try{
-     List<Tube.Clip> clips=Tube.search(query);
-     runOnUiThread(()->{
-      if(isDestroyed()||!dialog.isShowing())return;
-      find.setEnabled(true);hint.setText(clips.isEmpty()?"검색 결과가 없습니다":"저장할 영상을 선택하세요");
-      ArrayList<String> titles=new ArrayList<>();
-      for(Tube.Clip clip:clips)titles.add(clip.title+"\n"+clip.author);
-      results.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,titles){
-       public View getView(int i,View old,ViewGroup group){
-        TextView t=(TextView)super.getView(i,old,group);
-        t.setSingleLine(false);t.setMaxLines(4);t.setTextSize(15);t.setPadding(d(8),d(12),d(8),d(12));return t;
-       }
-      });
-      results.setOnItemClickListener((parent,row,index,id)->saveVideo(clips.get(index),dialog));
-      if(VideoLink.id(query)!=null&&!clips.isEmpty()&&isResumedForPlayback)saveVideo(clips.get(0),dialog);
-     });
-    }catch(Exception error){
-     runOnUiThread(()->{find.setEnabled(true);hint.setText(error instanceof IllegalArgumentException?"YouTube 영상 링크를 확인하세요":"검색 실패 · 인터넷 연결을 확인하세요");});
-    }
-   },"youtube-search").start();
-  });
-  input.setOnEditorActionListener((t,action,event)->{if(find.isEnabled())find.performClick();return true;});
-  if(!initial.isEmpty())find.performClick();
- }
- void saveVideo(Tube.Clip clip,AlertDialog dialog){
-  dialog.dismiss();modes.saveOptions(clip);
+ void openVideoLink(String id,boolean save){
+  Tube.Clip target=new Tube.Clip(id,"YouTube · "+id,"");
+  if(save)modes.saveOptions(target);
+  else modes.playAccountVideo(target);
  }
  void url(){
   LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(d(22),d(12),d(22),0);
   EditText link=new EditText(this),name=new EditText(this);link.setHint("https://…/music.mp3");link.setSingleLine();name.setHint("곡 또는 방송 이름 (선택)");name.setSingleLine();form.addView(link);form.addView(name);
-  AlertDialog a=new AlertDialog.Builder(this).setTitle("다운로드 및 스트리밍").setMessage("저장 권한이 있는 MP4·MP3·M4A 직접 주소를 입력하세요. YouTube 링크는 내 MP4 파일과 연결할 수 있습니다. 곡 이름은 스트리밍에만 적용됩니다.").setView(form).setNegativeButton("취소",null).setNeutralButton("스트리밍",null).setPositiveButton("저장",null).show();
+  AlertDialog a=new AlertDialog.Builder(this).setTitle("다운로드 및 스트리밍").setMessage("저장 권한이 있는 MP4·MP3·M4A 직접 주소를 입력하세요. YouTube 링크는 영상 탭에서 재생하거나 MP4 저장을 요청할 수 있습니다. 곡 이름은 스트리밍에만 적용됩니다.").setView(form).setNegativeButton("취소",null).setNeutralButton("스트리밍",null).setPositiveButton("저장",null).show();
   a.getButton(-3).setOnClickListener(v->{
    String s=link.getText().toString().trim(),t=name.getText().toString().trim();Uri u=Uri.parse(s);
-   if(VideoLink.id(s)!=null){a.dismiss();youtube(s);return;}if(!validLink(u)){link.setError("직접 재생 주소를 확인하세요");return;}
+   String id=VideoLink.id(s);if(id!=null){a.dismiss();openVideoLink(id,false);return;}if(!validLink(u)){link.setError("직접 재생 주소를 확인하세요");return;}
    if(p!=null){p.list.add(new Player.Song(t.isEmpty()?u.getHost():t,s));added(p.list.size()-1);}a.dismiss();
   });
   a.getButton(-1).setOnClickListener(v->{
    String s=link.getText().toString().trim(),t=name.getText().toString().trim();Uri u=Uri.parse(s);
-   if(VideoLink.id(s)!=null){a.dismiss();youtube(s);return;}if(!validLink(u)){link.setError("HTTPS 파일 주소가 필요합니다");return;}
+   String id=VideoLink.id(s);if(id!=null){a.dismiss();openVideoLink(id,true);return;}if(!validLink(u)){link.setError("HTTPS 파일 주소가 필요합니다");return;}
    if(p==null||!p.progress.isEmpty()){link.setError("진행 중인 복사가 끝나면 다시 시도하세요");return;}
    p.importFiles(new ArrayList<>(Collections.singletonList(u)),folder());a.dismiss();
   });
@@ -294,7 +254,14 @@ public class Main extends Activity implements ServiceConnection {
   String key=value==null||value.length()>4096?null:VideoLink.id(value);
   if(key==null){Toast.makeText(this,"YouTube 영상 주소를 공유해 주세요",0).show();return;}
   launchPending=false;
-  root.post(()->{if(!isDestroyed()&&!isFinishing())youtube(VideoLink.watch(key));});
+  root.post(()->{
+   if(isDestroyed()||isFinishing())return;
+   new AlertDialog.Builder(this).setTitle("공유받은 영상")
+    .setMessage("HyMusic에서 영상을 재생하거나 저장할 수 있습니다.")
+    .setNegativeButton("취소",null)
+    .setNeutralButton("MP4 저장",(d,w)->openVideoLink(key,true))
+    .setPositiveButton("재생",(d,w)->openVideoLink(key,false)).show();
+  });
  }
  boolean launchPending;
  protected void onNewIntent(Intent intent){

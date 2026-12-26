@@ -60,13 +60,21 @@ final class AccountCheck {
   ((LinearLayout.LayoutParams)lists.getLayoutParams()).topMargin=a.d(10);
   lists.setOnClickListener(v->start(a,":library"));
   LinearLayout info=card(a,body);
-  text(a,info,"영상 정보 확인",17,Color.WHITE,6).setTypeface(Typeface.DEFAULT_BOLD);
-  target=text(a,info,"",14,a.gray,12);target.setMaxLines(3);target.setEllipsize(android.text.TextUtils.TruncateAt.END);
-  check=action(a,info,"계정으로 조회",false);
+  TextView diagnostics=text(a,info,"영상 정보 진단  ▾",16,a.mint,0);
+  diagnostics.setGravity(Gravity.CENTER_VERTICAL);diagnostics.setMinHeight(a.d(32));
+  LinearLayout details=new LinearLayout(a);details.setOrientation(LinearLayout.VERTICAL);
+  info.addView(details,-1,-2);details.setVisibility(View.GONE);
+  diagnostics.setOnClickListener(v->{
+   boolean show=details.getVisibility()!=View.VISIBLE;
+   details.setVisibility(show?View.VISIBLE:View.GONE);
+   diagnostics.setText(show?"영상 정보 진단  ▴":"영상 정보 진단  ▾");
+  });
+  target=text(a,details,"",14,a.gray,12);target.setMaxLines(3);target.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  check=action(a,details,"계정으로 조회",false);
   check.setOnClickListener(v->start(a,selected(a)));
-  detail=text(a,info,"",14,a.mint,0);detail.setPadding(0,a.d(12),0,0);
+  detail=text(a,details,"",14,a.mint,0);detail.setPadding(0,a.d(12),0,0);
   detail.setVisibility(View.GONE);detail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-  text(a,body,"목록에서 고른 영상은 기본적으로 YouTube 앱에서 열립니다. 앱이 없으면 브라우저를 엽니다. 실제 시청 계정은 열린 앱에서 확인하세요. 앱 내 공식 플레이어에는 여기서 받은 로그인 정보를 전달하지 않습니다.",14,a.gray,12);
+  text(a,body,"영상을 선택하면 이 앱에서 재생합니다. Google 계정은 목록과 영상 정보를 읽는 데 쓰입니다. 재생과 MP4 저장에 필요한 별도 인증은 처리하지 않습니다.",14,a.gray,12);
   text(a,body,"접근 토큰은 앱에 저장하지 않습니다. 권한은 Google 계정의 서드 파티 연결에서 해제할 수 있습니다.",13,a.gray,0);
   busy(false);
   return scroll;

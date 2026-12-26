@@ -7,10 +7,10 @@ if(!$g){$g=(Get-ChildItem "$HOME\.gradle\wrapper\dists\gradle-8.9-bin" -Recurse 
 if(!$g){throw 'Gradle 8.9 required'}
 New-Item -Force -ItemType Directory build | Out-Null
 $buildOptions=@()
-$apk='HyMusic-0.19.apk'
+$apk='HyMusic-0.20.apk'
 if($AccountCheck){
  $buildOptions+='-PhyAccountCheck=true'
- $apk='HyMusic-0.19-account-test.apk'
+ $apk='HyMusic-0.20-account-test.apk'
 }
 if($Release){
  & $g @buildOptions assembleRelease -x lintVitalRelease --console=plain

@@ -19,8 +19,8 @@ android {
   applicationId 'kr.moonwave.music'
   minSdk 26
   targetSdk 34
-  versionCode 19
-  versionName accountCheck ? '0.19-account-test' : '0.19'
+  versionCode 20
+  versionName accountCheck ? '0.20-account-test' : '0.20'
  }
  testOptions { unitTests.includeAndroidResources = true }
  sourceSets.test.java.srcDirs=['android-check']
@@ -44,7 +44,7 @@ dependencies {
  checksClasspath 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1'
  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
  implementation extractor
- implementation 'androidx.browser:browser:1.8.0'
+
  if (accountCheck) implementation 'com.google.android.gms:play-services-auth:22.0.0'
  implementation 'androidx.media3:media3-exoplayer:1.3.1'
  implementation 'androidx.media3:media3-ui:1.3.1'

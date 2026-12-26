@@ -6,7 +6,7 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-/** The dialog owns a short-lived authorization. Only a selected public clip leaves it. */
+/** The dialog owns a short-lived authorization. Only public video metadata goes to the in-app video list. */
 final class LibraryDialog {
  private final Main a;
  private final Dialog dialog;
@@ -68,8 +68,10 @@ final class LibraryDialog {
   if(section.isEmpty()){
    parentPage=page;section=item.id;heading=item.title;load("");return;
   }
+  List<Tube.Clip> clips=new ArrayList<>(entries.size());
+  for(YouTubeLibrary.Row row:entries)clips.add(new Tube.Clip(row.id,row.title,row.subtitle));
   dismiss();
-  a.modes.playAccountVideo(new Tube.Clip(item.id,item.title,item.subtitle));
+  a.modes.playAccountQueue(clips,i);
  }
  private void load(String cursor){
   if(token==null)return;
@@ -108,7 +110,7 @@ final class LibraryDialog {
   worker=null;loading=false;
   if(section.isEmpty()&&page.isEmpty())addLikes();
   entries.addAll(result.items);
-  String text=section.isEmpty()?"재생목록을 선택하세요":entries.isEmpty()?"이 페이지에 공개 영상이 없습니다":(a.prefs().getInt("libraryPlayback",0)==PlaybackRoute.EMBED?"영상 선택 · 앱 내 공식 플레이어":"영상 선택 · YouTube 앱 또는 브라우저 계정으로 보기");
+  String text=section.isEmpty()?"재생목록을 선택하세요":entries.isEmpty()?"이 페이지에 공개 영상이 없습니다":"영상을 누르면 HyMusic에서 재생합니다";
   if(result.omitted>0)text+=" · 비공개 등 "+result.omitted+"개 제외";
   info.setText(text);
   if(!result.prev.isEmpty()){prev.setVisibility(View.VISIBLE);prev.setOnClickListener(v->load(result.prev));}

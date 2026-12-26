@@ -13,12 +13,9 @@ public class EmbedPageTest {
   for(String s:new String[]{null,"HY_STATE_4","HY_ERROR_15_1","HY_ERROR_9999999","HY_SCRIPT","HY_STATE_x","HY_ERROR_"})ok(!EmbedPage.event(s));
   ok(EmbedPage.error(101).equals(EmbedPage.error(150)));
   ok(!EmbedPage.error(153).equals(EmbedPage.error(150)));
-  ok(PlaybackRoute.choose(false,true,0)==PlaybackRoute.ACCOUNT);
-  ok(PlaybackRoute.choose(false,false,0)==PlaybackRoute.EMBED);
-  ok(PlaybackRoute.choose(false,true,99)==PlaybackRoute.ACCOUNT);
-  for(int selected=1;selected<=3;selected++){
-   ok(PlaybackRoute.choose(true,true,selected)==PlaybackRoute.LOCAL);
-   ok(PlaybackRoute.choose(false,false,selected)==selected);
+  for(int requested:new int[]{-1,0,1,2,3,99}){
+   ok(PlaybackRoute.choose(true,requested)==PlaybackRoute.LOCAL);
+   ok(PlaybackRoute.choose(false,requested)==(requested==3?PlaybackRoute.LEGACY:PlaybackRoute.EMBED));
   }
   ok(PlaybackRoute.canSave(id)&&!PlaybackRoute.canSave(id+"&x")&&!PlaybackRoute.canSave(null));
   System.out.println(count+" official player and route checks passed");

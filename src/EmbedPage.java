@@ -24,7 +24,7 @@ final class EmbedPage {
    case 2:return "영상 ID를 확인하세요";
    case 5:return "기기에서 재생할 수 없는 형식입니다";
    case 100:return "삭제되었거나 비공개인 영상입니다";
-   case 101:case 150:return "이 영상은 외부 앱에 삽입할 수 없습니다";
+   case 101:case 150:return "이 영상은 삽입 재생이 제한됩니다";
    case 153:return "YouTube에서 앱을 식별하지 못했습니다";
    default:return "YouTube 재생 오류 ("+code+")";
   }
