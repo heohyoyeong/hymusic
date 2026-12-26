@@ -63,6 +63,34 @@ public class Player extends Service {
   hidden.add(song.uri);
   prefs.edit().putStringSet("hidden",hidden).apply();
  }
+ Thread ownedCopy;
+ void importOwnedVideo(Tube.Clip clip,Uri source,String folder,java.util.function.Consumer<Song> done){
+  if(!progress.isEmpty())return;
+  for(Song song:list)if(NativePolicy.localMatch(song.title,song.uri,clip.id)){
+   android.widget.Toast.makeText(this,"이미 저장된 영상입니다",0).show();done.accept(song);return;
+  }
+  startService(new Intent(this,Player.class));
+  Trace log=new Trace(Trace.Job.IMPORT);
+  progress="내 MP4 확인 및 복사 중…";showTransfer();
+  Handler main=new Handler(Looper.getMainLooper());
+  ownedCopy=new Thread(()->{
+   try{
+    Song saved=OwnedVideo.copy(this,source,folder,clip);
+    main.post(()->{
+     ownedCopy=null;list.add(saved);save();log.mark(Trace.Step.DONE);
+     transferComplete("MP4를 저장하고 영상에 연결했습니다");done.accept(saved);
+    });
+   }catch(Exception error){
+    boolean cancelled=Thread.currentThread().isInterrupted()||error instanceof java.io.InterruptedIOException;
+    if(cancelled)log.mark(Trace.Step.CANCEL);else log.failAt(Trace.Step.SAVE,error);
+    main.post(()->{
+     ownedCopy=null;
+     transferComplete(cancelled?"파일 복사를 취소했습니다":"저장 실패 · MP4 형식, 폴더 권한과 여유 공간을 확인하세요");
+    });
+   }
+  },"owned-video");
+  ownedCopy.start();
+ }
  void downloadVideo(Tube.Clip clip,String folder){
   if(!progress.isEmpty())return;
   Trace log=new Trace(Trace.Job.DOWNLOAD);

@@ -41,6 +41,13 @@ public class Main extends Activity implements ServiceConnection {
  public void onCreate(Bundle b){
   super.onCreate(b);launchPending=b==null&&Intent.ACTION_MAIN.equals(getIntent().getAction());getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
   ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(bg);modes=new Modes(this,scroll);
+  if(b!=null&&b.containsKey("linkVideo")){
+   String id=b.getString("linkVideo","");
+   if(id.matches("[A-Za-z0-9_-]{11}")){
+    linking=new Tube.Clip(id,b.getString("linkTitle","Video"),"");
+    if(b.containsKey("linkFile"))pickedFile=Uri.parse(b.getString("linkFile"));
+   }
+  }
   root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(20),d(10),d(20),d(24));scroll.addView(root,-1,-2);
   LinearLayout head=line(root,false);
   label(head,"HyMusic",27,mint,62,true).setTypeface(Typeface.DEFAULT_BOLD);
@@ -119,15 +126,47 @@ public class Main extends Activity implements ServiceConnection {
  void pick(){
   if(p==null||!p.progress.isEmpty())return;
   startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*"}).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),5);}
+ private static final int PICK_MP4=7;
+ private Tube.Clip linking;
+ private Uri pickedFile;
+ private int linkedPlayId=-1;
+ void pickOwnedVideo(Tube.Clip target){
+  if(p==null||!p.progress.isEmpty()){Toast.makeText(this,"진행 중인 작업이 끝나면 다시 선택하세요",0).show();return;}
+  if(target==null||target.localUri!=null||!target.id.matches("[A-Za-z0-9_-]{11}"))return;
+  linking=target;linkedPlayId=modes.playId;
+  try{
+   startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/mp4")
+     .addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),PICK_MP4);
+  }catch(ActivityNotFoundException e){linking=null;Toast.makeText(this,"파일 선택기를 열 수 없습니다",1).show();}
+ }
+ void importPicked(){
+  if(p==null||pickedFile==null||linking==null||!isResumedForPlayback)return;
+  Tube.Clip target=linking;Uri source=pickedFile;int key=linkedPlayId;
+  linking=null;pickedFile=null;
+  if(!p.progress.isEmpty()){Toast.makeText(this,"진행 중인 작업이 끝나면 다시 선택하세요",1).show();return;}
+  p.importOwnedVideo(target,source,folder(),song->{
+   if(!isDestroyed()&&!isFinishing()&&isResumedForPlayback&&modes.showing&&modes.clip==target&&modes.playId==key)
+    modes.play(new Tube.Clip(song));
+  });
+ }
  protected void onSaveInstanceState(Bundle b){
   super.onSaveInstanceState(b);
   b.putBoolean("accountTab",modes.inAccount);
   b.putBoolean("returnVideo",modes.returnVideo);
   accountCheck.save(b);
+  if(linking!=null){
+   b.putString("linkVideo",linking.id);b.putString("linkTitle",linking.title);
+   if(pickedFile!=null)b.putString("linkFile",pickedFile.toString());
+  }
  }
  protected void onActivityResult(int req,int result,Intent data){
   super.onActivityResult(req,result,data);
   if(accountCheck.result(this,req,result,data))return;
+  if(req==PICK_MP4){
+   Uri file=result==RESULT_OK&&data!=null?data.getData():null;
+   if(file==null||!"content".equals(file.getScheme())){linking=null;pickedFile=null;return;}
+   pickedFile=file;importPicked();return;
+  }
   if(result!=RESULT_OK||data==null||p==null)return;
   if(req==6){
    Uri tree=data.getData();
@@ -191,20 +230,12 @@ public class Main extends Activity implements ServiceConnection {
   if(!initial.isEmpty())find.performClick();
  }
  void saveVideo(Tube.Clip clip,AlertDialog dialog){
-  String target=folder();
-  String location=target.isEmpty()?"앱 기본 폴더":Uri.parse(target).getLastPathSegment();
-  new AlertDialog.Builder(this).setTitle(clip.title)
-   .setMessage("MP4 · 최대 720p\n저장 위치  "+location+"\n\n다운로드 권한이 있는 영상만 저장하세요. 데이터 요금이 발생할 수 있습니다.")
-   .setNegativeButton("취소",null)
-   .setPositiveButton("MP4 저장",(a,b)->{
-    if(p==null||!p.progress.isEmpty()){Toast.makeText(this,"진행 중인 작업이 끝나면 다시 시도하세요",0).show();return;}
-    dialog.dismiss();p.downloadVideo(clip,target);
-   }).show();
+  dialog.dismiss();modes.saveOptions(clip);
  }
  void url(){
   LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(d(22),d(12),d(22),0);
   EditText link=new EditText(this),name=new EditText(this);link.setHint("https://…/music.mp3");link.setSingleLine();name.setHint("곡 또는 방송 이름 (선택)");name.setSingleLine();form.addView(link);form.addView(name);
-  AlertDialog a=new AlertDialog.Builder(this).setTitle("다운로드 및 스트리밍").setMessage("저장 권한이 있는 MP4·MP3·M4A 직접 주소를 입력하세요. 유튜브는 MP4 저장을 선택하세요. 곡 이름은 스트리밍에만 적용됩니다.").setView(form).setNegativeButton("취소",null).setNeutralButton("스트리밍",null).setPositiveButton("저장",null).show();
+  AlertDialog a=new AlertDialog.Builder(this).setTitle("다운로드 및 스트리밍").setMessage("저장 권한이 있는 MP4·MP3·M4A 직접 주소를 입력하세요. YouTube 링크는 내 MP4 파일과 연결할 수 있습니다. 곡 이름은 스트리밍에만 적용됩니다.").setView(form).setNegativeButton("취소",null).setNeutralButton("스트리밍",null).setPositiveButton("저장",null).show();
   a.getButton(-3).setOnClickListener(v->{
    String s=link.getText().toString().trim(),t=name.getText().toString().trim();Uri u=Uri.parse(s);
    if(VideoLink.id(s)!=null){a.dismiss();youtube(s);return;}if(!validLink(u)){link.setError("직접 재생 주소를 확인하세요");return;}
@@ -272,7 +303,7 @@ public class Main extends Activity implements ServiceConnection {
  }
  protected void onResume(){
   super.onResume();isResumedForPlayback=true;
-  accountCheck.resume(this);
+  modes.resume();accountCheck.resume(this);importPicked();
   refresh();
  }
  void refresh(){
@@ -290,7 +321,7 @@ public class Main extends Activity implements ServiceConnection {
  public void onServiceConnected(ComponentName n,IBinder b){
   p=((Player.Local)b).get();if(modes.showing)p.pause();
   last=-2;
-  refresh();
+  importPicked();refresh();
   render();
  }
  public void onServiceDisconnected(ComponentName n){p=null;}

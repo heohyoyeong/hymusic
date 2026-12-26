@@ -19,9 +19,11 @@ android {
   applicationId 'kr.moonwave.music'
   minSdk 26
   targetSdk 34
-  versionCode 18
-  versionName accountCheck ? '0.18-account-test' : '0.18'
+  versionCode 19
+  versionName accountCheck ? '0.19-account-test' : '0.19'
  }
+ testOptions { unitTests.includeAndroidResources = true }
+ sourceSets.test.java.srcDirs=['android-check']
  sourceSets.main {
   manifest.srcFile 'AndroidManifest.xml'
   java.srcDirs=['src', accountCheck ? 'account-check/enabled' : 'account-check/disabled']
@@ -36,10 +38,13 @@ android {
 def extractor = 'com.github.teamnewpipe:NewPipeExtractor:v0.27.2'
 configurations { checksClasspath }
 dependencies {
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.robolectric:robolectric:4.14.1'
  checksClasspath extractor
  checksClasspath 'com.vaadin.external.google:android-json:0.0.20131108.vaadin1'
  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
  implementation extractor
+ implementation 'androidx.browser:browser:1.8.0'
  if (accountCheck) implementation 'com.google.android.gms:play-services-auth:22.0.0'
  implementation 'androidx.media3:media3-exoplayer:1.3.1'
  implementation 'androidx.media3:media3-ui:1.3.1'
@@ -49,14 +54,14 @@ dependencies {
 tasks.register('compilePlayerChecks', JavaCompile) {
  source = files('account-check/YouTubeLibraryTest.java','account-check/enabled/YouTubeLibrary.java',
   'account-check/AccountDataTest.java','account-check/enabled/AccountData.java',fileTree(projectDir) { include '*Test.java' },
-  fileTree('src') { include 'AccessCheck.java','DownloadWatch.java',
+  fileTree('src') { include 'EmbedPage.java','PlaybackRoute.java','Mp4Header.java','AccessCheck.java','DownloadWatch.java',
    'NativePolicy.java','Order.java','PipeEngine.java','PipeHttp.java','RangeReader.java',
    'StreamInfo.java','Trace.java','VideoLink.java','VideoSearch.java','VideoState.java' })
  classpath = configurations.checksClasspath
  destinationDirectory = layout.buildDirectory.dir('player-checks')
  options.encoding = 'UTF-8'
 }
-def playerChecks = ['YouTubeLibraryTest','AccountDataTest','OrderTest','VideoLinkTest','VideoSearchTest','StreamInfoTest',
+def playerChecks = ['EmbedPageTest','Mp4HeaderTest','YouTubeLibraryTest','AccountDataTest','OrderTest','VideoLinkTest','VideoSearchTest','StreamInfoTest',
  'RangeReaderTest','TraceTest','NativePolicyTest','DownloadWatchTest','AccessCheckTest','VideoStateTest'].collect { name ->
  tasks.register("run" + name, JavaExec) {
   dependsOn 'compilePlayerChecks'
@@ -65,3 +70,6 @@ def playerChecks = ['YouTubeLibraryTest','AccountDataTest','OrderTest','VideoLin
  }
 }
 tasks.register('playerChecks') { dependsOn playerChecks }
+tasks.withType(Test).configureEach {
+ systemProperty 'robolectric.dependency.repo.url','https://repo.maven.apache.org/maven2'
+}

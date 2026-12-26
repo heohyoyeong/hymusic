@@ -26,8 +26,9 @@ final class VideoLink {
   return "https://www.youtube.com/watch?v="+id;
  }
  static String filename(String name,String id){
+  watch(id);
   String safe=name.replaceAll("[^\\p{L}\\p{N} ._-]","_").replaceFirst("^[. ]+","").trim();
-  if(safe.length()>56)safe=safe.substring(0,56);
+  if(safe.codePointCount(0,safe.length())>56)safe=safe.substring(0,safe.offsetByCodePoints(0,56));
   return (safe.isEmpty()?"Video":safe)+" ["+id+"].mp4";
  }
 }

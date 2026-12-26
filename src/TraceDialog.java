@@ -15,7 +15,7 @@ final class TraceDialog {
   note.setTextSize(13);note.setTextColor(a.gray);
   layout.addView(note,-1,-2);
   Button check=new Button(a);
-  check.setText("YouTube 연결 확인");
+  check.setText("기존 엔진 연결 확인");
   check.setOnClickListener(v->{
    Tube.Clip clip=a.modes.clip;
    AccessDialog.show(a,clip!=null&&clip.localUri==null?clip.id:null);
@@ -31,7 +31,7 @@ final class TraceDialog {
   lp.topMargin=a.d(12);layout.addView(scroll,lp);
   String version="?";
   try{version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception ignored){}
-  String header="HyMusic "+version+" | NewPipe | Android API "+android.os.Build.VERSION.SDK_INT+"\n";
+  String header="HyMusic "+version+" | Android API "+android.os.Build.VERSION.SDK_INT+"\n";
   Runnable refresh=()->{
    String log=Trace.report();
    text.setText(header+(log.isEmpty()?"기록이 없습니다.":log));

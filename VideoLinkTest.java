@@ -9,6 +9,8 @@ class VideoLinkTest {
    if(VideoLink.id(url)!=null)throw new AssertionError(url);
   }
   if(VideoLink.filename("../한글/테스트",id).contains("/"))throw new AssertionError();
-  System.out.println("13 input cases passed");
+  if(!VideoLink.filename("긴제목".repeat(50),id).endsWith("["+id+"].mp4"))throw new AssertionError();
+  try{VideoLink.filename("test","/bad");throw new AssertionError();}catch(IllegalArgumentException expected){}
+  System.out.println("15 input cases passed");
  }
 }

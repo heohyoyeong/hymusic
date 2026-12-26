@@ -65,7 +65,10 @@ final class Importer {
    try(OutputStream dest=resolver.openOutputStream(out,"w")){
     if(dest==null)throw new IOException();
     byte[] buffer=new byte[65536];
-    for(int n;(n=in.read(buffer))!=-1;){dest.write(buffer,0,n);total+=n;}
+    for(int n;(n=in.read(buffer))!=-1;){
+     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+     dest.write(buffer,0,n);total+=n;
+    }
    }
    if(total==0||size>0&&total!=size)throw new IOException();
    return new Player.Song(name,out.toString());

@@ -66,7 +66,7 @@ final class AccountCheck {
   check.setOnClickListener(v->start(a,selected(a)));
   detail=text(a,info,"",14,a.mint,0);detail.setPadding(0,a.d(12),0,0);
   detail.setVisibility(View.GONE);detail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-  text(a,body,"계정은 목록과 영상 정보를 조회할 때 사용합니다. 기본 재생과 MP4 저장은 별도 요청으로, YouTube가 사람 확인을 요구하면 제한됩니다.",14,a.gray,12);
+  text(a,body,"목록에서 고른 영상은 기본적으로 YouTube 앱에서 열립니다. 앱이 없으면 브라우저를 엽니다. 실제 시청 계정은 열린 앱에서 확인하세요. 앱 내 공식 플레이어에는 여기서 받은 로그인 정보를 전달하지 않습니다.",14,a.gray,12);
   text(a,body,"접근 토큰은 앱에 저장하지 않습니다. 권한은 Google 계정의 서드 파티 연결에서 해제할 수 있습니다.",13,a.gray,0);
   busy(false);
   return scroll;
