@@ -5,7 +5,7 @@ import java.net.*;
 import org.json.*;
 import javax.net.ssl.HttpsURLConnection;
 
-/** Test variant only. Never follow a redirect with the credential or render HTML. */
+/** Never follow a redirect with the credential or render HTML. */
 final class AccountData {
  interface ResultReader<T>{T read()throws Exception;}
  static <T> T readResult(int code,int ok,ResultReader<T> reader)throws Exception{
@@ -34,21 +34,34 @@ final class AccountData {
   return "https://youtube.googleapis.com/youtube/v3/videos?part=player&id="+id;
  }
  static String query(String id,String token)throws Exception{
-  HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint(id)).openConnection();
+  try{return describe(id,200,get(endpoint(id),token));}
+  catch(HttpError e){return describe(id,e.code,null);}
+ }
+ static final class HttpError extends IOException {
+  final int code;
+  HttpError(int code){this.code=code;}
+ }
+ static YouTubeLibrary.Page library(String list,String page,String token)throws Exception{
+  return YouTubeLibrary.load(list,page,path->get("https://youtube.googleapis.com/youtube/v3/"+path,token));
+ }
+ private static String get(String url,String token)throws Exception{
+  if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+  HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
   try{
    c.setInstanceFollowRedirects(false);
    c.setUseCaches(false);
    c.setConnectTimeout(8000);c.setReadTimeout(10000);
    c.setRequestProperty("Authorization","Bearer "+token);
    int status=c.getResponseCode();
-   if(status!=200)return describe(id,status,null);
+   if(status!=200)throw new HttpError(status);
    try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
     byte[] buf=new byte[4096];
     for(int n;(n=in.read(buf))!=-1;){
+     if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
      if(out.size()+n>131072)throw new IOException();
      out.write(buf,0,n);
     }
-    return describe(id,status,out.toString("UTF-8"));
+    return out.toString("UTF-8");
    }
   }finally{c.disconnect();}
  }

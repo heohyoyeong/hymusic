@@ -2,6 +2,7 @@ package kr.moonwave.music;
 
 final class AccountCheck {
  android.view.View panel(Main a){return null;}
+ void destroy(){}
  void opened(Main a){}
  void resume(Main a){}
  void save(android.os.Bundle b){}

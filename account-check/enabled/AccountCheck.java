@@ -19,7 +19,9 @@ final class AccountCheck {
  private boolean awaitingGoogle,approved;
  private PendingIntent deferred;
  private TextView state,target,detail;
- private Button connect,check;
+ private Button connect,check,lists;
+ private LibraryDialog library;
+ void destroy(){if(library!=null)library.dismiss();}
  private ProgressBar progress;
 
  private TextView text(Main a,LinearLayout parent,String value,int size,int color,int bottom){
@@ -49,11 +51,14 @@ final class AccountCheck {
   LinearLayout auth=card(a,body);
   state=text(a,auth,a.prefs().getBoolean(PREVIOUS,false)?"이전 연결 있음 · 권한 확인 필요":"연결 전",17,a.mint,8);
   state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-  text(a,auth,"YouTube 계정 읽기 권한을 요청합니다. 승인하면 선택한 영상의 정보를 확인할 수 있습니다.",14,a.gray,16);
+  text(a,auth,"YouTube 읽기 권한으로 내 재생목록과 좋아요 표시한 영상, 선택한 영상의 정보를 조회합니다.",14,a.gray,16);
   progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
   progress.setIndeterminate(true);progress.setVisibility(View.GONE);auth.addView(progress,-1,a.d(12));
   connect=action(a,auth,"Google 계정으로 계속",true);
   connect.setOnClickListener(v->start(a,""));
+  lists=action(a,auth,"내 YouTube 재생목록",false);
+  ((LinearLayout.LayoutParams)lists.getLayoutParams()).topMargin=a.d(10);
+  lists.setOnClickListener(v->start(a,":library"));
   LinearLayout info=card(a,body);
   text(a,info,"영상 정보 확인",17,Color.WHITE,6).setTypeface(Typeface.DEFAULT_BOLD);
   target=text(a,info,"",14,a.gray,12);target.setMaxLines(3);target.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -61,7 +66,7 @@ final class AccountCheck {
   check.setOnClickListener(v->start(a,selected(a)));
   detail=text(a,info,"",14,a.mint,0);detail.setPadding(0,a.d(12),0,0);
   detail.setVisibility(View.GONE);detail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-  text(a,body,"계정 연결은 영상 정보 조회에만 사용됩니다. 기본 재생과 MP4 저장의 사람 확인은 해결되지 않았습니다.",14,a.gray,12);
+  text(a,body,"계정은 목록과 영상 정보를 조회할 때 사용합니다. 기본 재생과 MP4 저장은 별도 요청으로, YouTube가 사람 확인을 요구하면 제한됩니다.",14,a.gray,12);
   text(a,body,"접근 토큰은 앱에 저장하지 않습니다. 권한은 Google 계정의 서드 파티 연결에서 해제할 수 있습니다.",13,a.gray,0);
   busy(false);
   return scroll;
@@ -87,6 +92,7 @@ final class AccountCheck {
  private void busy(boolean value){
   progress.setVisibility(value?View.VISIBLE:View.GONE);
   connect.setEnabled(!value);connect.setAlpha(value?.65f:1f);
+  lists.setEnabled(!value);lists.setAlpha(value?.65f:1f);
   check.setEnabled(!value&&approved);check.setAlpha(check.isEnabled()?1f:.5f);
  }
  private void start(Main a,String id){
@@ -138,6 +144,12 @@ final class AccountCheck {
   connect.setText("연결 다시 확인");
   a.prefs().edit().putBoolean(PREVIOUS,true).apply();
   if(id.isEmpty()){pending=null;busy(false);return;}
+  if(":library".equals(id)){
+   pending=null;busy(false);
+   if(a.isDestroyed()||a.isFinishing()||!a.modes.inAccount)return;
+   library=new LibraryDialog(a,token,()->stop("Google 계정 승인을 다시 확인하세요 (401)."),()->library=null);
+   library.show();return;
+  }
   detail.setVisibility(View.VISIBLE);detail.setText("영상 정보 조회 중…");
   new Thread(()->{
    String message;

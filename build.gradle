@@ -19,8 +19,8 @@ android {
   applicationId 'kr.moonwave.music'
   minSdk 26
   targetSdk 34
-  versionCode 17
-  versionName accountCheck ? '0.17-account-test' : '0.17'
+  versionCode 18
+  versionName accountCheck ? '0.18-account-test' : '0.18'
  }
  sourceSets.main {
   manifest.srcFile 'AndroidManifest.xml'
@@ -47,7 +47,8 @@ dependencies {
 
 // Keep the command-line test programs independent from the Android framework.
 tasks.register('compilePlayerChecks', JavaCompile) {
- source = files('account-check/AccountDataTest.java','account-check/enabled/AccountData.java',fileTree(projectDir) { include '*Test.java' },
+ source = files('account-check/YouTubeLibraryTest.java','account-check/enabled/YouTubeLibrary.java',
+  'account-check/AccountDataTest.java','account-check/enabled/AccountData.java',fileTree(projectDir) { include '*Test.java' },
   fileTree('src') { include 'AccessCheck.java','DownloadWatch.java',
    'NativePolicy.java','Order.java','PipeEngine.java','PipeHttp.java','RangeReader.java',
    'StreamInfo.java','Trace.java','VideoLink.java','VideoSearch.java','VideoState.java' })
@@ -55,7 +56,7 @@ tasks.register('compilePlayerChecks', JavaCompile) {
  destinationDirectory = layout.buildDirectory.dir('player-checks')
  options.encoding = 'UTF-8'
 }
-def playerChecks = ['AccountDataTest','OrderTest','VideoLinkTest','VideoSearchTest','StreamInfoTest',
+def playerChecks = ['YouTubeLibraryTest','AccountDataTest','OrderTest','VideoLinkTest','VideoSearchTest','StreamInfoTest',
  'RangeReaderTest','TraceTest','NativePolicyTest','DownloadWatchTest','AccessCheckTest','VideoStateTest'].collect { name ->
  tasks.register("run" + name, JavaExec) {
   dependsOn 'compilePlayerChecks'

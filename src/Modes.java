@@ -18,7 +18,10 @@ final class Modes {
  final View accountPanel;
  boolean inAccount,returnVideo;
  final LinearLayout video,tabs,tools;
- final TextView left,right,download,status,library;
+ final TextView left,right,download,status,library,quality;
+ StreamInfo.Catalog playbackCatalog;
+ StreamInfo[] currentTracks;
+ boolean switched,manual;
  boolean savedOnly;
  int savedRevision=-1;
  String savedQuery="";
@@ -71,6 +74,9 @@ final class Modes {
   screen.setFullscreenButtonClickListener(b->expand(b));
   LinearLayout info=a.line(video,false);
   status=a.label(info,"",13,a.mint,44,true);status.setSingleLine(false);status.setMaxLines(2);status.setPadding(a.d(12),0,a.d(8),0);
+  quality=a.label(info,"화질",13,a.mint,48,false);
+  quality.setPadding(a.d(8),0,a.d(14),0);quality.setVisibility(View.GONE);
+  quality.setOnClickListener(v->chooseQuality());
   list=new ListView(a);list.setDividerHeight(0);
   video.addView(list,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=a.line(video,false);bottom.setPadding(a.d(12),a.d(4),a.d(12),a.d(8));
@@ -116,6 +122,11 @@ final class Modes {
  void style(TextView t,boolean active){
   t.setGravity(Gravity.CENTER);t.setTextColor(active?a.bg:a.mint);
   t.setBackground(a.shape(active?a.mint:a.bg,16));t.setSelected(active);
+ }
+ void playAccountVideo(Tube.Clip selected){
+  cancelFeed();close();started=true;savedOnly=false;term="";
+  library.setText("  저장 영상  ");input.setHint("YouTube 검색");input.setText("");
+  select(true);rows(Collections.singletonList(selected));play(selected);
  }
  void openAccount(){
   if(login==null||inAccount)return;
@@ -334,6 +345,12 @@ final class Modes {
   };
   timer.run();
  }
+ Player.Song localCopy(String id){
+  if(a.p!=null)for(Player.Song song:a.p.list){
+   if(NativePolicy.localMatch(song.title,song.uri,id))return song;
+  }
+  return null;
+ }
  void play(Tube.Clip c){play(c,true);}
  void play(Tube.Clip c,boolean trySaved){
   release();clip=c;int key=playId;cancelFeed();
@@ -346,15 +363,12 @@ final class Modes {
    catch(RuntimeException e){log.failAt(Trace.Step.LOCAL,e);failed(key,c,"저장 파일 열기 실패");}
    return;
   }
-  if(trySaved&&a.p!=null){
-   for(Player.Song song:a.p.list){
-    if(NativePolicy.localMatch(song.title,song.uri,c.id)){
-     log.mark(Trace.Step.LOCAL);
-     try{prepare(key,c,null,Uri.parse(song.uri));}
-     catch(RuntimeException e){log.failAt(Trace.Step.LOCAL,e);ui.post(()->{if(key==playId)play(c,false);});}
-     return;
-    }
-   }
+  Player.Song saved=trySaved?localCopy(c.id):null;
+  if(saved!=null){
+   log.mark(Trace.Step.LOCAL);
+   try{prepare(key,c,null,Uri.parse(saved.uri));}
+   catch(RuntimeException e){log.failAt(Trace.Step.LOCAL,e);ui.post(()->{if(key==playId)play(c,false);});}
+   return;
   }
   android.net.Network route=a.p==null?null:a.p.network();
   watch(key,c,"주소 확인",NativePolicy.WAIT_SECONDS);
@@ -373,6 +387,7 @@ final class Modes {
      if(a.p!=null)a.p.videoState.playback(c.id,route!=null&&route.equals(a.p.network())?route:null,
        android.os.SystemClock.elapsedRealtime(),AccessCheck.formats(info));
      update();
+     playbackCatalog=info;
      try{prepare(key,c,tracks,null);}catch(RuntimeException e){log.failAt(Trace.Step.PREPARE,e);failed(key,c,"플레이어 INIT");}
     });
    }catch(Exception e){ui.post(()->{
@@ -399,12 +414,65 @@ final class Modes {
  MediaSource source(StreamInfo track,Trace log,Trace.Step type){
   return new ProgressiveMediaSource.Factory(()->new MediaRanges(track,log,type)).createMediaSource(MediaItem.fromUri(track.url));
  }
+ void refreshQuality(){
+  boolean available=playbackCatalog!=null&&currentTracks!=null&&playbackCatalog.playbackHeights().length>1;
+  quality.setVisibility(available?View.VISIBLE:View.GONE);
+  if(available)quality.setText((manual?"":"자동 · ")+currentTracks[0].height()+"p ▾");
+ }
+ void chooseQuality(){
+  if(playbackCatalog==null||player==null)return;
+  final int key=playId;
+  final int[] heights=playbackCatalog.playbackHeights();
+  String[] options=new String[heights.length+1];options[0]="자동 선택";
+  int checked=0;
+  for(int i=0;i<heights.length;i++){
+   options[i+1]=heights[i]+"p";
+   if(manual&&heights[i]==currentTracks[0].height())checked=i+1;
+  }
+  new android.app.AlertDialog.Builder(a).setTitle("재생 화질")
+   .setSingleChoiceItems(options,checked,(dialog,index)->{
+    dialog.dismiss();
+    if(key!=playId||!showing||player==null||playbackCatalog==null)return;
+    StreamInfo[] chosen=playbackCatalog.forHeight(index==0?0:heights[index-1]);
+    if(chosen.length==0)return;
+    manual=index!=0;
+    if(chosen[0]==currentTracks[0]){refreshQuality();return;}
+    replaceTracks(key,chosen,false);
+   }).setNegativeButton("취소",null).show();
+ }
+ void replaceTracks(int key,StreamInfo[] tracks,boolean retry){
+  if(key!=playId||player==null||playbackCatalog==null||tracks.length==0)return;
+  long position=Math.max(0,player.getCurrentPosition());
+  boolean resume=player.getPlayWhenReady();
+  ++playId;stopTimer();screen.setPlayer(null);player.release();player=null;
+  switched=retry;
+  if(retry){manual=false;playback.value(Trace.Step.DECODER_FALLBACK,tracks[0].height());}
+  try{prepare(playId,clip,tracks,null,position,resume);}
+  catch(RuntimeException e){playback.failAt(Trace.Step.PREPARE,e);failed(playId,clip,"플레이어 INIT");}
+ }
+ boolean decoderFailure(int code){
+  switch(code){
+   case PlaybackException.ERROR_CODE_DECODING_FAILED:
+   case PlaybackException.ERROR_CODE_DECODER_INIT_FAILED:
+   case PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED:
+   case PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES:
+   case PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED:return true;
+   default:return false;
+  }
+ }
  void prepare(int key,Tube.Clip c,StreamInfo[] tracks,Uri local){
+  prepare(key,c,tracks,local,0,true);
+ }
+ void prepare(int key,Tube.Clip c,StreamInfo[] tracks,Uri local,long position,boolean resume){
+  currentTracks=tracks;refreshQuality();
+  if(tracks!=null)playback.value(Trace.Step.QUALITY,tracks[0].height());
   Trace log=playback;log.mark(Trace.Step.PREPARE);
   watch(key,c,"재생 준비",20);
   androidx.media3.exoplayer.DefaultLoadControl load=new androidx.media3.exoplayer.DefaultLoadControl.Builder()
     .setBufferDurationsMs(12000,30000,1000,2000).build();
-  player=new ExoPlayer.Builder(a).setLoadControl(load).build();
+  androidx.media3.exoplayer.DefaultRenderersFactory renderers=new androidx.media3.exoplayer.DefaultRenderersFactory(a);
+  renderers.setEnableDecoderFallback(true);
+  player=new ExoPlayer.Builder(a,renderers).setLoadControl(load).build();
   player.setAudioAttributes(AudioAttributes.DEFAULT,true);
   screen.setPlayer(player);
   player.addListener(new androidx.media3.common.Player.Listener(){
@@ -428,6 +496,13 @@ final class Modes {
      ui.post(()->{if(key==playId)play(c,false);});
      return;
     }
+    if(!switched&&playbackCatalog!=null&&decoderFailure(e.errorCode)&&code.equals(Integer.toString(e.errorCode))){
+     StreamInfo[] alternate=playbackCatalog.alternate(tracks);
+     if(alternate.length>0){
+      switched=true;
+      ui.post(()->replaceTracks(key,alternate,true));return;
+     }
+    }
     failed(key,c,"재생 "+code);
    }
    public void onPlaybackStateChanged(int state){
@@ -444,11 +519,11 @@ final class Modes {
    player.setMediaItem(MediaItem.fromUri(local));
   }else{
    MediaSource media=source(tracks[0],log,tracks.length==2?Trace.Step.VIDEO:Trace.Step.COMBINED);
-   if(tracks.length==2)media=new MergingMediaSource(media,source(tracks[1],log,Trace.Step.AUDIO));
-   player.setMediaSource(media);
+   if(tracks.length==2)media=new MergingMediaSource(true,media,source(tracks[1],log,Trace.Step.AUDIO));
+   player.setMediaSource(media,position);
   }
   player.prepare();
-  if(showing&&a.isResumedForPlayback)player.play();
+  if(resume&&showing&&a.isResumedForPlayback)player.play();
  }
  void failed(int key,Tube.Clip c,String code){
   if(key!=playId)return;
@@ -458,6 +533,7 @@ final class Modes {
   message(code+" · 다시 시도",()->play(c));
  }
  void release(){
+  playbackCatalog=null;currentTracks=null;switched=false;manual=false;refreshQuality();
   playId++;stopTimer();if(playback!=null){playback.mark(Trace.Step.RELEASE);playback=null;}
   if(resolving!=null){resolving.interrupt();resolving=null;}
   screen.setPlayer(null);if(player!=null){player.release();player=null;}

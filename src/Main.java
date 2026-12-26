@@ -294,5 +294,5 @@ public class Main extends Activity implements ServiceConnection {
   render();
  }
  public void onServiceDisconnected(ComponentName n){p=null;}
- protected void onDestroy(){if(accessDialog!=null)accessDialog.destroy();modes.destroy();if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
+ protected void onDestroy(){accountCheck.destroy();if(accessDialog!=null)accessDialog.destroy();modes.destroy();if(p!=null)p.display(null);unbindService(this);super.onDestroy();}
 }
