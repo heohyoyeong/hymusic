@@ -255,8 +255,7 @@ public class HistoryRecordManager {
         final SearchHistoryEntry newEntry = new SearchHistoryEntry(currentTime, serviceId, search);
 
         return Maybe.fromCallable(() -> database.runInTransaction(() -> {
-            // Check for any matching entry by search term only
-            final SearchHistoryEntry existingEntry = searchHistoryTable.findBySearch(search);
+            final SearchHistoryEntry existingEntry = searchHistoryTable.findBySearch(serviceId, search);
             if (existingEntry != null) {
                 existingEntry.setCreationDate(currentTime);
                 return (long) searchHistoryTable.update(existingEntry);

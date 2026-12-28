@@ -1,0 +1,254 @@
+package org.schabi.newpipe.fragments.list.kiosk;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+
+import androidx.preference.PreferenceManager;
+
+import org.schabi.newpipe.NewPipeDatabase;
+import org.schabi.newpipe.R;
+import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.exceptions.ParsingException;
+import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler;
+import org.schabi.newpipe.extractor.search.SearchInfo;
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.extractor.stream.StreamType;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+
+import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.schedulers.Schedulers;
+
+/** Feed metadata only. The existing search history is the single source of topics. */
+public final class HomeRecommendations {
+    private static final int MAX_TOPICS = 3;
+    private static final int MAX_RESULTS = 24;
+    private static final long PREVIEW_MS = TimeUnit.MINUTES.toMillis(10);
+    private static final Pattern LINK = Pattern.compile(
+            "(?i)(?:[a-z][a-z0-9+.-]*://|www\\.|(?:[a-z0-9-]+\\.)+(?:com|org|net|be|kr|ru)/)");
+    private static final Pattern VIDEO_ID = Pattern.compile(
+            "(?:[?&]v=|youtu\\.be/|/shorts/|/live/|/embed/)([\\w-]{11})(?:[?&#/]|$)");
+
+    private HomeRecommendations() { }
+
+    // Only keep the latest search pages in RAM, never add another history file.
+    private static final Map<String, Preview> PREVIEWS = new LinkedHashMap<>();
+
+    private static final class Preview {
+        final long time = SystemClock.elapsedRealtime();
+        final List<StreamInfoItem> videos;
+        Preview(final List<StreamInfoItem> videos) {
+            this.videos = videos;
+        }
+    }
+
+    static boolean enabled(final Context context) {
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getBoolean(context.getString(R.string.enable_search_history_key), false)
+                && prefs.getBoolean(context.getString(R.string.hy_recommendations_key), true);
+    }
+
+    static List<String> topics(final List<String> recent) {
+        final List<String> terms = new ArrayList<>();
+        final Set<String> keys = new HashSet<>();
+        for (final String raw : recent) {
+            if (raw == null) continue;
+            final String term = raw.trim().replaceAll("\\s+", " ");
+            if (term.isEmpty() || term.length() > 120 || LINK.matcher(term).find()
+                    || term.contains("@") || !keys.add(term.toLowerCase(Locale.ROOT))) continue;
+            terms.add(term);
+            if (terms.size() == MAX_TOPICS) break;
+        }
+        return terms;
+    }
+
+    static Flowable<List<String>> observe(final Context context, final int serviceId) {
+        if (!enabled(context) || serviceId != ServiceList.YouTube.getServiceId()) {
+            return Flowable.just(Collections.emptyList());
+        }
+        return Flowable.defer(() -> NewPipeDatabase.getInstance(context).searchHistoryDAO()
+                .recentTerms(serviceId, 30))
+                .map(HomeRecommendations::topics)
+                .distinctUntilChanged()
+                .onErrorReturnItem(Collections.emptyList())
+                .subscribeOn(Schedulers.io());
+    }
+
+    public static void remember(final Context context, final int serviceId, final String query,
+                                final List<? extends InfoItem> items) {
+        if (serviceId != ServiceList.YouTube.getServiceId() || !enabled(context)) return;
+        final List<String> terms = topics(Collections.singletonList(query));
+        if (terms.isEmpty()) return;
+        final List<StreamInfoItem> videos = videoItems(items);
+        if (!videos.isEmpty()) save(terms.get(0), videos);
+    }
+
+    private static synchronized void save(final String term, final List<StreamInfoItem> videos) {
+        PREVIEWS.remove(term);
+        PREVIEWS.put(term, new Preview(videos));
+        while (PREVIEWS.size() > MAX_TOPICS) {
+            PREVIEWS.remove(PREVIEWS.keySet().iterator().next());
+        }
+    }
+
+    static synchronized void retain(final List<String> terms) {
+        PREVIEWS.keySet().retainAll(terms);
+    }
+
+    private static synchronized List<StreamInfoItem> cached(final String term) {
+        final Preview preview = PREVIEWS.get(term);
+        if (preview == null || SystemClock.elapsedRealtime() - preview.time >= PREVIEW_MS) {
+            PREVIEWS.remove(term);
+            return Collections.emptyList();
+        }
+        return preview.videos;
+    }
+
+    private static List<StreamInfoItem> videoItems(final List<? extends InfoItem> items) {
+        final List<StreamInfoItem> result = new ArrayList<>();
+        if (items == null) return result;
+        for (final InfoItem item : items) {
+            if (!(item instanceof StreamInfoItem video)) continue;
+            final StreamType type = video.getStreamType();
+            if (type != StreamType.VIDEO_STREAM && type != StreamType.LIVE_STREAM
+                    && type != StreamType.POST_LIVE_STREAM) continue;
+            if (video.getUrl() == null || video.getUrl().isEmpty()) continue;
+            result.add(video);
+            if (result.size() == MAX_RESULTS) break;
+        }
+        return result;
+    }
+
+    private static String key(final String url) {
+        final var match = VIDEO_ID.matcher(url);
+        return match.find() ? match.group(1) : url;
+    }
+
+    // A recent topic gets two turns per round. Do not put a run of one channel at the top.
+    static List<StreamInfoItem> mix(final List<List<StreamInfoItem>> pages,
+                                   final List<String> watched, final int rotation) {
+        final List<StreamInfoItem> result = new ArrayList<>();
+        final List<StreamInfoItem> repeats = new ArrayList<>();
+        final Set<String> used = new HashSet<>();
+        for (final String url : watched) if (url != null) used.add(key(url));
+        final Set<String> channels = new HashSet<>();
+        final int[] position = new int[pages.size()];
+        for (int round = 0; round < MAX_RESULTS && result.size() < MAX_RESULTS; round++) {
+            boolean found = false;
+            for (int slot = 0; slot <= pages.size() && !pages.isEmpty(); slot++) {
+                final int topic = slot % pages.size();
+                final List<StreamInfoItem> videos = pages.get(topic);
+                if (position[topic] >= videos.size()) continue;
+                found = true;
+                final int rank = (position[topic]++ + rotation) % videos.size();
+                final StreamInfoItem video = videos.get(rank);
+                if (!used.add(key(video.getUrl()))) continue;
+                final String channel = video.getUploaderUrl() == null
+                        || video.getUploaderUrl().isEmpty() ? video.getUploaderName()
+                        : video.getUploaderUrl();
+                if (channel != null && !channel.isEmpty() && !channels.add(channel)) {
+                    repeats.add(video);
+                } else {
+                    result.add(video);
+                    if (result.size() == MAX_RESULTS) break;
+                }
+            }
+            if (!found) break;
+        }
+        for (final StreamInfoItem repeat : repeats) {
+            if (result.size() == MAX_RESULTS) break;
+            result.add(repeat);
+        }
+        return result;
+    }
+
+    interface Source {
+        Single<List<StreamInfoItem>> get(String term);
+    }
+
+    // Keep successful pages even if another term fails or stalls. Restore topic order after I/O.
+    static Single<List<StreamInfoItem>> collect(final List<String> terms, final List<String> watched,
+                                               final int rotation, final Source source) {
+        return Flowable.fromIterable(terms)
+                .flatMapSingle(term -> Single.defer(() -> source.get(term))
+                        .subscribeOn(Schedulers.io())
+                        .timeout(6, TimeUnit.SECONDS)
+                        .onErrorReturnItem(Collections.emptyList())
+                        .map(items -> new java.util.AbstractMap.SimpleEntry<>(term, items)), false, 2)
+                .take(9, TimeUnit.SECONDS)
+                .toMap(Map.Entry::getKey, Map.Entry::getValue)
+                .map(found -> {
+                    final List<List<StreamInfoItem>> ordered = new ArrayList<>();
+                    for (final String term : terms) {
+                        final List<StreamInfoItem> page = found.get(term);
+                        if (page != null && !page.isEmpty()) ordered.add(page);
+                    }
+                    return mix(ordered, watched, rotation);
+                });
+    }
+
+    // PipePipe requires an actual content filter. Its factory mutates the selected filters,
+    // so keep each request independent of manual searches and of the other concurrent topic.
+    static SearchQueryHandler videoQuery(final String term) throws ParsingException {
+        final var factory = new YoutubeSearchQueryHandlerFactory();
+        for (final var group : factory.getAvailableContentFilter().getFilterGroups()) {
+            for (final var filter : group.filterItems) {
+                if (YoutubeSearchQueryHandlerFactory.VIDEOS.equals(filter.getName())) {
+                    return factory.fromQuery(term, Collections.singletonList(filter),
+                            Collections.emptyList());
+                }
+            }
+        }
+        throw new ParsingException("Missing YouTube video filter");
+    }
+
+    static Single<List<StreamInfoItem>> load(final Context context, final int serviceId,
+                                            final List<String> terms, final boolean refresh,
+                                            final int rotation) {
+        return Single.defer(() -> {
+            if (serviceId != ServiceList.YouTube.getServiceId() || !enabled(context) || terms.isEmpty()) {
+                return Single.just(Collections.emptyList());
+            }
+            final List<String> watched = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(context.getString(R.string.enable_watch_history_key), true)
+                    ? NewPipeDatabase.getInstance(context).streamHistoryDAO()
+                        .recentWatchedUrls(serviceId, 200) : Collections.emptyList();
+            return loadPages(terms, watched, refresh, rotation, term -> {
+                if (!enabled(context)) return Single.just(Collections.emptyList());
+                return Single.fromCallable(() -> SearchInfo.getInfo(ServiceList.YouTube,
+                                videoQuery(term)))
+                        .map(info -> videoItems(info.getRelatedItems()));
+            });
+        });
+    }
+
+    static Single<List<StreamInfoItem>> loadPages(final List<String> terms, final List<String> watched,
+                                                  final boolean refresh, final int rotation,
+                                                  final Source source) {
+        final List<List<StreamInfoItem>> pages = new ArrayList<>();
+        for (final String term : terms) {
+            final List<StreamInfoItem> page = cached(term);
+            if (!page.isEmpty()) pages.add(page);
+        }
+        final List<StreamInfoItem> ready = mix(pages, watched, rotation);
+        if (!refresh && !ready.isEmpty()) return Single.just(ready);
+        return collect(terms, watched, rotation, term -> source.get(term)
+                .doOnSuccess(page -> {
+                    if (!page.isEmpty()) save(term, page);
+                }))
+                .map(fetched -> fetched.isEmpty() ? ready : fetched);
+    }
+}

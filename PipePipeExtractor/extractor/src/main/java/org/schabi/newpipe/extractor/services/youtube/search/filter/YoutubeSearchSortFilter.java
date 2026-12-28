@@ -22,7 +22,8 @@ import static org.schabi.newpipe.extractor.NewPipe.getDownloader;
 
 public final class YoutubeSearchSortFilter {
 
-    private static final String UTF_8 = "UTF_8";
+    // HyMusic, 2026-12-29: use the standard charset name on Android and the JVM.
+    private static final String UTF_8 = "UTF-8";
     private String searchParameter = "";
 
     public YoutubeSearchSortFilter() {

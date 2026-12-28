@@ -50,9 +50,14 @@ public interface SearchHistoryDAO extends HistoryDAO<SearchHistoryEntry> {
             + " GROUP BY " + SEARCH + ORDER_BY_MAX_CREATION_DATE + " LIMIT :limit")
     Flowable<List<String>> getSimilarEntries(String query, int limit);
 
+    @Query("SELECT " + SEARCH + " FROM " + TABLE_NAME
+            + " WHERE " + SERVICE_ID + " = :serviceId AND " + SEARCH + " IS NOT NULL"
+            + ORDER_BY_CREATION_DATE + ", " + ID + " DESC LIMIT :limit")
+    Flowable<List<String>> recentTerms(int serviceId, int limit);
+
     @Query("SELECT * FROM " + TABLE_NAME
-            + " WHERE " + SEARCH + " = :search"
+            + " WHERE " + SERVICE_ID + " = :serviceId AND " + SEARCH + " = :search"
             + " LIMIT 1")
     @Nullable
-    SearchHistoryEntry findBySearch(String search);
+    SearchHistoryEntry findBySearch(int serviceId, String search);
 }

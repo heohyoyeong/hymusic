@@ -30,6 +30,15 @@
         app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="@string/enable_search_history_key"
+        android:key="@string/hy_recommendations_key"
+        android:summary="@string/hy_recommendations_summary"
+        android:title="@string/hy_recommendations_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
     <PreferenceCategory
         android:layout="@layout/settings_category_header_layout"
         android:title="@string/settings_category_clear_data_title"

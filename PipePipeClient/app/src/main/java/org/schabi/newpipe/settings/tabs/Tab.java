@@ -492,6 +492,10 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
+            if (ServiceHelper.getSelectedServiceId(context)
+                    == org.schabi.newpipe.extractor.ServiceList.YouTube.getServiceId()) {
+                return context.getString(R.string.hy_home_title);
+            }
             return KioskTranslator.getTranslatedKioskName(getDefaultKioskId(context), context);
         }
 

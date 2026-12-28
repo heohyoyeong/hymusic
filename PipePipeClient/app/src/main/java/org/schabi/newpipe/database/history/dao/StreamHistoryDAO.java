@@ -27,6 +27,11 @@ import static org.schabi.newpipe.database.stream.model.StreamStateEntity.STREAM_
 
 @Dao
 public abstract class StreamHistoryDAO implements HistoryDAO<StreamHistoryEntity> {
+    @Query("SELECT s.url FROM streams s INNER JOIN stream_history h ON s.uid = h.stream_id"
+            + " WHERE s.service_id = :serviceId GROUP BY s.uid"
+            + " ORDER BY MAX(h.access_date) DESC LIMIT :limit")
+    public abstract List<String> recentWatchedUrls(int serviceId, int limit);
+
     @Query("SELECT * FROM " + STREAM_HISTORY_TABLE
             + " WHERE " + STREAM_ACCESS_DATE + " = "
             + "(SELECT MAX(" + STREAM_ACCESS_DATE + ") FROM " + STREAM_HISTORY_TABLE + ")")

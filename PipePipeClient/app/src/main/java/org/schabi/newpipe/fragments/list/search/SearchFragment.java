@@ -1032,7 +1032,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         // before it even reached the IO thread.
         historyRecordManager.onSearched(serviceId, theSearchString)
                 .doOnError(throwable -> Log.e(TAG,
-                        "Failed to save search history for \"" + theSearchString + "\"", throwable))
+                        "Failed to save search history", throwable))
                 .onErrorComplete()
                 .subscribe();
         suggestionPublisher.onNext(theSearchString);
@@ -1476,6 +1476,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public void handleResult(@NonNull final SearchInfo result) {
+        if (!channelSearchMode) {
+            org.schabi.newpipe.fragments.list.kiosk.HomeRecommendations.remember(
+                    requireContext(), serviceId, searchString, result.getRelatedItems());
+        }
         final List<Throwable> exceptions = result.getErrors();
         if (!exceptions.isEmpty()) {
             final ErrorInfo error = new ErrorInfo(exceptions, UserAction.SEARCHED,

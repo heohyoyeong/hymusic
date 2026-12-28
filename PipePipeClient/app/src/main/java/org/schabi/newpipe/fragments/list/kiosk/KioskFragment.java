@@ -19,7 +19,7 @@ import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
-import org.schabi.newpipe.extractor.kiosk.KioskInfo;
+import org.schabi.newpipe.extractor.ListInfo;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandlerFactory;
 import org.schabi.newpipe.extractor.localization.ContentCountry;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
@@ -55,7 +55,7 @@ import io.reactivex.rxjava3.core.Single;
  * </p>
  */
 
-public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInfo>
+public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, ListInfo<StreamInfoItem>>
         implements BackPressable {
 
     String kioskId = "";
@@ -171,9 +171,9 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public Single<KioskInfo> loadResult(final boolean forceReload) {
+    public Single<ListInfo<StreamInfoItem>> loadResult(final boolean forceReload) {
         contentCountry = Localization.getPreferredContentCountry(requireContext());
-        return ExtractorHelper.getKioskInfo(serviceId, url, forceReload);
+        return ExtractorHelper.getKioskInfo(serviceId, url, forceReload).map(info -> info);
     }
 
     @Override
@@ -186,7 +186,7 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void handleResult(@NonNull final KioskInfo result) {
+    public void handleResult(@NonNull final ListInfo<StreamInfoItem> result) {
         super.handleResult(result);
 
         name = kioskTranslatedName;
