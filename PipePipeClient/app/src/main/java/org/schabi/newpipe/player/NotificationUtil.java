@@ -129,7 +129,7 @@ public final class NotificationUtil {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                 .setShowWhen(false)
-                .setSmallIcon(R.drawable.ic_pipepipe)
+                .setSmallIcon(R.drawable.hy_status)
                 .setColor(ContextCompat.getColor(contextProvider,
                         R.color.dark_background_color))
                 .setColorized(player.getPrefs().getBoolean(
@@ -236,7 +236,7 @@ public final class NotificationUtil {
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(service,
                 service.getString(R.string.notification_channel_id))
                 .setContentTitle(service.getString(R.string.app_name))
-                .setSmallIcon(R.drawable.ic_pipepipe)
+                .setSmallIcon(R.drawable.hy_status)
                 .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setShowWhen(false);

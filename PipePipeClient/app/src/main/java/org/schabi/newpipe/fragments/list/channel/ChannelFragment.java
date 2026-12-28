@@ -203,10 +203,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 NavigationHelper.openChannelSearchFragment(getFM(),
                         currentInfo.getServiceId(), currentInfo.getOriginalUrl(), name);
             }
-        } else if (item.getItemId() == R.id.menu_item_openInBrowser) {
-            if (currentInfo != null) {
-                ShareUtils.openUrlInBrowser(requireContext(), currentInfo.getOriginalUrl());
-            }
         } else if (item.getItemId() == R.id.menu_item_share) {
             if (currentInfo != null) {
                 ShareUtils.shareText(requireContext(), name, currentInfo.getOriginalUrl(),

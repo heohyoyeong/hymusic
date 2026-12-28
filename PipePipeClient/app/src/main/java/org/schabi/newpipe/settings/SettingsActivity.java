@@ -317,13 +317,7 @@ public class SettingsActivity extends AppCompatActivity implements
      * be found when searching inside a release.
      */
     private void ensureSearchRepresentsApplicationState() {
-        // Check if the update settings are available
-//        if (!ReleaseVersionUtil.isReleaseApk()) {
-//            SettingsResourceRegistry.getInstance()
-//                    .getEntryByPreferencesResId(R.xml.update_settings)
-//                    .setSearchable(false);
-//        }
-//
+
         // Hide debug preferences in RELEASE build variant
         if (DEBUG) {
             SettingsResourceRegistry.getInstance()

@@ -124,7 +124,7 @@ public class DownloadManagerService extends Service {
     private Builder downloadFailedNotification = null;
     private final SparseArray<DownloadMission> mFailedDownloads = new SparseArray<>(5);
 
-    private Bitmap icLauncher;
+
     private Bitmap icDownloadDone;
     private Bitmap icDownloadFailed;
 
@@ -162,12 +162,12 @@ public class DownloadManagerService extends Service {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.M?
                         PendingIntent.FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT : FLAG_UPDATE_CURRENT);
 
-        icLauncher = BitmapFactory.decodeResource(this.getResources(), R.mipmap.ic_launcher);
+
 
         Builder builder = new Builder(this, getString(R.string.notification_channel_id))
                 .setContentIntent(mOpenDownloadList)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setLargeIcon(icLauncher)
+
                 .setContentTitle(getString(R.string.msg_running_new))
                 .setContentText(getString(R.string.msg_running_detail));
 
@@ -253,7 +253,7 @@ public class DownloadManagerService extends Service {
 
         if (icDownloadDone != null) icDownloadDone.recycle();
         if (icDownloadFailed != null) icDownloadFailed.recycle();
-        if (icLauncher != null) icLauncher.recycle();
+
 
         mHandler = null;
         mManager.pauseAllMissions(true);

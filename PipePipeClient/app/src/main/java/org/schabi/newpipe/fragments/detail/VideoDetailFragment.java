@@ -80,7 +80,6 @@ import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
-import org.schabi.newpipe.cast.CastDialogs;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerError;
 import org.schabi.newpipe.player.VideoDetailPlayerCrasher;
@@ -560,10 +559,6 @@ public final class VideoDetailFragment
                 ShareUtils.shareText(requireContext(), currentInfo.getName(),
                         currentInfo.getUrl(), currentInfo.getThumbnailUrl());
             }
-        } else if (id == R.id.detail_controls_open_in_browser) {
-            if (currentInfo != null) {
-                ShareUtils.openUrlInBrowser(requireContext(), currentInfo.getUrl());
-            }
         } else if (id == R.id.detail_controls_start_sleep_timer) {
             if (currentInfo != null) {
                 Intent serviceIntent = new Intent(requireContext(), SleepTimerService.class);
@@ -574,15 +569,6 @@ public final class VideoDetailFragment
                 ));
                 serviceIntent.putExtra("timeInMillis", time * 60000); // 60 seconds
                 activity.startService(serviceIntent);
-            }
-        } else if (id == R.id.detail_controls_cast_pipepipe) {
-            if (currentInfo != null) {
-                final Player holderPlayer = PlayerHolder.getInstance().getPlayer();
-                final boolean sameStream = holderPlayer != null
-                        && holderPlayer.getCurrentStreamInfo()
-                                .map(i -> currentInfo.getUrl().equals(i.getUrl())).orElse(false);
-                CastDialogs.INSTANCE.showPicker(activity, currentInfo.getServiceId(),
-                        currentInfo.getUrl(), sameStream ? holderPlayer.getCurrentPosition() : 0);
             }
         } else if (id == R.id.detail_uploader_root_layout) {
             if (isEmpty(currentInfo.getSubChannelUrl())) {
@@ -750,8 +736,6 @@ public final class VideoDetailFragment
 
         binding.detailThumbnailRootLayout.requestFocus();
 
-        binding.detailControlsCastPipepipe.setVisibility(
-                DeviceUtils.isTv(requireContext()) ? View.GONE : View.VISIBLE);
         binding.detailControlsCrashThePlayer.setVisibility(
                 DEBUG && PreferenceManager.getDefaultSharedPreferences(getContext())
                         .getBoolean(getString(R.string.show_crash_the_player_key), false)
@@ -768,7 +752,6 @@ public final class VideoDetailFragment
             binding.detailControlsPopup.setBackgroundColor(transparent);
             binding.detailControlsDownload.setBackgroundColor(transparent);
             binding.detailControlsShare.setBackgroundColor(transparent);
-            binding.detailControlsOpenInBrowser.setBackgroundColor(transparent);
         }
     }
 
@@ -791,9 +774,7 @@ public final class VideoDetailFragment
         binding.detailControlsDownload.setOnClickListener(this);
         binding.detailControlsDownload.setOnLongClickListener(this);
         binding.detailControlsShare.setOnClickListener(this);
-        binding.detailControlsOpenInBrowser.setOnClickListener(this);
         binding.detailControlsStartSleepTimer.setOnClickListener(this);
-        binding.detailControlsCastPipepipe.setOnClickListener(this);
         if (DEBUG) {
             binding.detailControlsCrashThePlayer.setOnClickListener(
                     v -> VideoDetailPlayerCrasher.onCrashThePlayer(

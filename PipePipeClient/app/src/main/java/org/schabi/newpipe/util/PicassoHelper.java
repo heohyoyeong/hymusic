@@ -237,7 +237,7 @@ public final class PicassoHelper {
 
     public static void loadNotificationIcon(final String url,
                                             final Consumer<Bitmap> bitmapConsumer) {
-        loadImageDefault(url, R.drawable.ic_pipepipe)
+        loadImageDefault(url, R.drawable.hy_icon)
                 .into(new Target() {
                     @Override
                     public void onBitmapLoaded(final Bitmap bitmap, final Picasso.LoadedFrom from) {

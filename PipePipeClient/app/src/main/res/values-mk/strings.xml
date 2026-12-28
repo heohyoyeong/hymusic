@@ -81,8 +81,8 @@
     <string name="always">Секогаш</string>
     <string name="just_once">Само еднаш</string>
     <string name="file">Датотека</string>
-    <string name="notification_channel_name">Известување од NewPipe</string>
-    <string name="notification_channel_description">NewPipe Известувања за подпрозорчето и заднинското пуштање</string>
+    <string name="notification_channel_name">Известување од HyMusic</string>
+    <string name="notification_channel_description">HyMusic Известувања за подпрозорчето и заднинското пуштање</string>
     <string name="unknown_content">[Непознато]</string>
     <string name="switch_to_background">Пушти во позадина</string>
     <string name="switch_to_popup">Пушти во подпрозорче</string>
@@ -157,7 +157,7 @@
     <string name="msg_name">Име на датотека</string>
     <string name="msg_threads">Нишки</string>
     <string name="msg_error">Грешка</string>
-    <string name="msg_running">NewPipe Превземање</string>
+    <string name="msg_running">HyMusic Превземање</string>
     <string name="msg_running_detail">Притисни за детали</string>
     <string name="msg_wait">Почекајте…</string>
     <string name="msg_copied">Копирано во привремена меморија</string>
@@ -169,16 +169,8 @@
     <string name="settings_file_charset_title">Дозволени знаци во имињата на датотеките</string>
     <string name="charset_letters_and_digits">Букви и броеви</string>
     <string name="charset_most_special_characters">Повеќето посебни знаци</string>
-    <string name="title_activity_about">За NewPipe</string>
+    <string name="title_activity_about">За HyMusic</string>
     <string name="tab_about">За апликацијата</string>
-    <string name="app_description">Слободна, лесна YouTube апликација за Андроид.</string>
-    <string name="contribution_title">Допринеси</string>
-    <string name="contribution_encouragement">Ако имаш идеи за; превод, дизајн, чистење или големи промени во кодот - помошта е секогаш добредојдена. Што повеќе се работи, подобра е апликацијата!</string>
-    <string name="view_on_github">Види на GitHub</string>
-    <string name="donation_title">Донирај</string>
-    <string name="donation_encouragement">NewPipe се гради од волонтери кои го вложуваат слободното време за важето задоволство. Време е да им возвратиме за тие да можат да ја подобрат апликацијата, уживајќи во топло кафе.</string>
-    <string name="website_title">Вебсајт</string>
-    <string name="website_encouragement">За повеќе информации и новости за NewPipe посети ја вебстраната.</string>
     <string name="app_license_title">Лиценцата на NewPipe</string>
     <string name="title_activity_history">Историја</string>
     <string name="action_history">Историја</string>
@@ -305,7 +297,7 @@
     <string name="settings_category_updates_title">Ажурирања</string>
     <string name="file_deleted">Дадотеката е избришана</string>
     <string name="app_update_notification_channel_name">Известување за ажурирање на апликација</string>
-    <string name="app_update_notification_channel_description">Известување за нова NewPipe верзија</string>
+    <string name="app_update_notification_channel_description">Известување за нова HyMusic верзија</string>
     <string name="download_to_sdcard_error_title">Надворешната меморија е недостапна</string>
     <string name="download_to_sdcard_error_message">Превземањето на надворешната SD картичка не е можно. Ресетирајте ја локацијата на папката за преземање \?</string>
     <string name="subscribers_count_not_available">Бројот на зачленети не е достапен</string>
@@ -316,7 +308,7 @@
     <string name="list">Список</string>
     <string name="grid">Решетка</string>
     <string name="auto">Автоматски</string>
-    <string name="app_update_notification_content_title">NewPipe ажурирање е достапно!</string>
+    <string name="app_update_notification_content_title">HyMusic ажурирање е достапно!</string>
     <string name="app_update_notification_content_text">Допри за преземање</string>
     <string name="missions_header_finished">Завршено</string>
     <string name="missions_header_pending">Во очекување</string>
@@ -353,7 +345,7 @@
     <string name="missing_file">Дадотеката е преместена или избришана</string>
     <string name="overwrite_unrelated_warning">Ддотека со ова име веќе постои</string>
     <string name="overwrite_finished_warning">Преземената дадотека со ова име веќе постои</string>
-    <string name="error_postprocessing_stopped">NewPipe беше затворен додека работеше на датотеката</string>
+    <string name="error_postprocessing_stopped">HyMusic беше затворен додека работеше на датотеката</string>
     <string name="error_insufficient_storage">Не останува простор на уредот</string>
     <string name="error_timeout">Истечено време за поврзување</string>
     <string name="confirm_prompt">Дали си сигурен\?</string>

@@ -26,9 +26,7 @@
     <string name="no_videos">कोई वीडियो नहीं है</string>
     <string name="title_activity_about">न्यूपाइप के बारे में जाने</string>
     <string name="tab_about">इसके बारे में</string>
-    <string name="view_on_github">GitHub में देखें</string>
     <string name="app_license_title">न्यूपाइप का लाइसेंस</string>
-    <string name="contribution_title">योगदान करें</string>
     <string name="title_activity_history">इतिहास</string>
     <string name="action_history">इतिहास</string>
     <string name="trending">फ़िलहाल चर्चा में है</string>
@@ -72,7 +70,7 @@
     <string name="best_resolution">बेहतर विडियो की क्वालिटी</string>
     <string name="undo">वापस जाए</string>
     <string name="play_all">सारे प्ले करे</string>
-    <string name="notification_channel_name">NewPipe की अधिसूचना</string>
+    <string name="notification_channel_name">HyMusic की अधिसूचना</string>
     <string name="notification_channel_description">न्यूपाइप के बैकग्राउंड में चल रहे विडियो और पॉपअप विडियो के लिए अधिसूचना</string>
     <string name="unknown_content">[नहीं जानते]</string>
     <string name="general_error">त्रुटी</string>
@@ -138,8 +136,6 @@
     <string name="settings_file_charset_title">फाइल के नाम के लिए आवश्यक characters(जैसे - १२३, abc) की अनुमति है</string>
     <string name="charset_letters_and_digits">वर्ण और अंक</string>
     <string name="charset_most_special_characters">विशेष वर्ण</string>
-    <string name="app_description">एंड्राइड के लिए हल्का और मुफ्त स्ट्रीमिंग एप्लिकेशन|</string>
-    <string name="contribution_encouragement">अगर आपके पास कोई सुझाव हो जैसे -अनुवाद , डिजाईन में बदलाव ,code को साफ़ रखना , या फिर code में जायदा बदलाव लाना हो तो - साहयता के लिए आपका स्वागत है . जितना ज्यादा होगा उतना बेहतर होगा !</string>
     <string name="delete_item_search_history">क्या आप इसको खोज इतिहास के मिटाना चाहते है ?</string>
     <string name="main_page_content">मुख्य पेज की विषयवस्तु</string>
     <string name="blank_page_summary">खाली पन्ना</string>
@@ -177,10 +173,6 @@
     <string name="create">बनाइये</string>
     <string name="dismiss">ख़ारिज करें</string>
     <string name="rename">नाम बदलें</string>
-    <string name="donation_title">दान करें</string>
-    <string name="donation_encouragement">NewPipe स्वयंसेवकों द्वारा विकसित किया जाता है जो आपको अच्छा अनुभव देने के लिए अपना खाली समय व्यतीत करते हैं। स्वयंसेवको को मदद भेजे, ताकि वह NewPipe को और अच्छा बना सके।</string>
-    <string name="website_title">वेबसाइट</string>
-    <string name="website_encouragement">अधिक जानकारी और खबरों के लिए न्यूपाइप की वेबसाइट पर जाएं।</string>
     <string name="title_last_played">पिछला चलाया गया</string>
     <string name="title_most_played">अधिकतम चलाए गए</string>
     <string name="export_complete_toast">निर्यात किए गए</string>
@@ -296,7 +288,7 @@
     <string name="settings_category_updates_title">अपडेट</string>
     <string name="file_deleted">फाइल मिटा दी गयी</string>
     <string name="app_update_notification_channel_name">अप्प अपडेट अधिसूचना</string>
-    <string name="app_update_notification_channel_description">नए NewPipe अपडेट की अधिसूचना</string>
+    <string name="app_update_notification_channel_description">नए HyMusic अपडेट की अधिसूचना</string>
     <string name="download_to_sdcard_error_title">एक्सटर्नल स्टोरेज अनुपलब्ध</string>
     <string name="download_to_sdcard_error_message">SD कार्ड पर डाउनलोड करना संभव नहीं।डाउनलोड स्थान पुनः चुने\?</string>
     <string name="restore_defaults">सामान्य चुनाव पर लौटें</string>
@@ -305,7 +297,7 @@
     <string name="main_page_content_summary">मुख्य पृष्ठ पर कौन से टैब दिखाए जाते हैं</string>
     <string name="updates_setting_title">अपडेट</string>
     <string name="list">सूची</string>
-    <string name="app_update_notification_content_title">NewPipe अपडेट उपलब्ध!</string>
+    <string name="app_update_notification_content_title">HyMusic अपडेट उपलब्ध!</string>
     <string name="app_update_notification_content_text">डाउनलोड करने के लिए टैप करें</string>
     <string name="missions_header_finished">समाप्त</string>
     <string name="missions_header_pending">अपूर्ण</string>
@@ -345,7 +337,7 @@
     <string name="overwrite_finished_warning">इस नाम की एक डाउनलोड की गई फ़ाइल पहले से मौजूद है</string>
     <string name="overwrite_failed">फाइल के ऊपर नहीं लिख सकते</string>
     <string name="download_already_pending">इस नाम का एक डाउनलोड बाकी है</string>
-    <string name="error_postprocessing_stopped">फ़ाइल पर कार्य करते समय NewPipe बंद किया गया</string>
+    <string name="error_postprocessing_stopped">फ़ाइल पर कार्य करते समय HyMusic बंद किया गया</string>
     <string name="error_insufficient_storage">डिवाइस पर जगह समाप्त</string>
     <string name="error_progress_lost">प्रगति खो गई, क्योंकि फ़ाइल मिटा दी गई थी</string>
     <string name="error_timeout">कनेक्शन का समय समाप्त</string>
@@ -394,7 +386,7 @@
     <string name="feed_use_dedicated_fetch_method_disable_button">तेज मोड अक्षम करें</string>
     <string name="feed_use_dedicated_fetch_method_help_text">क्या आपको लगता है कि फीड लोडिंग बहुत धीमी है\? यदि ऐसा है, तो तेज़ लोडिंग को सक्षम करने का प्रयास करें (आप इसे सेटिंग्स में या नीचे दिए गए बटन को दबाकर बदल सकते हैं)।
 \n
-\nNewPipe दो फीड लोडिंग रणनीति प्रदान करता है:
+\nHyMusic दो फीड लोडिंग रणनीति प्रदान करता है:
 \n• संपूर्ण सदस्यता चैनल प्राप्त करना, जो धीमा है लेकिन पूरा होता है।
 \n• एक समर्पित सेवा के समापन बिंदु का उपयोग करना, जो तेज़ है लेकिन आमतौर पर पूरा नहीं होता है।
 \n
@@ -403,7 +395,7 @@
 \nYouTube उस सेवा का एक उदाहरण है जो RSS फ़ीड के साथ तेज़ विधि प्रदान करता है।
 \n
 \nतो आखिर में चुनाव आपकी पसंद पर है: गति या फिर सटीक जानकारी।</string>
-    <string name="content_not_supported">यह सामग्री फिलहाल NewPipe सपोर्ट नहीं करता है। 
+    <string name="content_not_supported">यह सामग्री फिलहाल HyMusic सपोर्ट नहीं करता है।
 \n
 \nइसे आशा से भविष्य के संस्करणों में सपोर्ट किया जायेगा।</string>
     <string name="detail_sub_channel_thumbnail_view_description">चैनल का avatar थंबनेल</string>

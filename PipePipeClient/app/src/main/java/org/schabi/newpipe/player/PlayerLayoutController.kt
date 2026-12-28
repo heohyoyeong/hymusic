@@ -131,7 +131,6 @@ class PlayerLayoutController(private val player: Player) {
             binding.secondaryControls.translationY = 0f
             binding.share.visibility = View.GONE
             binding.switchCommentsVisibility.visibility = View.GONE
-            binding.castPipePipe.visibility = View.GONE
             binding.sleepTimer.visibility = View.GONE
             binding.switchMute.visibility = View.GONE
             binding.playerCloseButton.visibility = View.GONE

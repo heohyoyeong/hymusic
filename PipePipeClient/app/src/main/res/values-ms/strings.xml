@@ -94,10 +94,10 @@
     <string name="always">Sentiasa</string>
     <string name="just_once">Hanya sekali</string>
     <string name="file">Fail</string>
-    <string name="notification_channel_name">Pemberitahuan NewPipe</string>
-    <string name="notification_channel_description">Pemberitahuan untuk pemain latar belakang dan pemain popup NewPipe</string>
+    <string name="notification_channel_name">Pemberitahuan HyMusic</string>
+    <string name="notification_channel_description">Pemberitahuan untuk pemain latar belakang dan pemain popup HyMusic</string>
     <string name="app_update_notification_channel_name">Pemberitahuan Kemas Kini App</string>
-    <string name="app_update_notification_channel_description">Pemberitahuan untuk versi NewPipe baru</string>
+    <string name="app_update_notification_channel_description">Pemberitahuan untuk versi HyMusic baru</string>
     <string name="unknown_content">[Tidak diketahui]</string>
     <string name="switch_to_background">Beralih ke Latar Belakang</string>
     <string name="switch_to_popup">Beralih ke Popup</string>
@@ -181,7 +181,7 @@
     <string name="msg_name">Nama fail</string>
     <string name="msg_threads">Thread</string>
     <string name="msg_error">Ralat</string>
-    <string name="msg_running">NewPipe sedang memuat turun</string>
+    <string name="msg_running">HyMusic sedang memuat turun</string>
     <string name="msg_running_detail">Ketuk untuk butiran</string>
     <string name="msg_wait">Sila tunggu…</string>
     <string name="msg_copied">Disalin ke papan klip</string>
@@ -195,16 +195,8 @@
     <string name="charset_letters_and_digits">Huruf dan angka</string>
     <string name="charset_most_special_characters">Karakter yang paling istimewa</string>
     <string name="toast_no_player">Tiada app dipasang untuk memainkan fail ini</string>
-    <string name="title_activity_about">Tentang NewPipe</string>
+    <string name="title_activity_about">Tentang HyMusic</string>
     <string name="tab_about">Tentang</string>
-    <string name="app_description">Aplikasi strim yang percuma dan ringan untuk Android.</string>
-    <string name="contribution_title">Sumbang</string>
-    <string name="contribution_encouragement">Sama ada anda mempunyai idea; terjemahan, perubahan reka bentuk, pembersihan kod, atau perubahan kod sebenar yang berat-bantuan sentiasa dialu-alukan. Semakin banyak yang dilakukan semakin baik!</string>
-    <string name="view_on_github">Lihat di GitHub</string>
-    <string name="donation_title">Derma</string>
-    <string name="donation_encouragement">NewPipe dibangunkan oleh sukarelawan menghabiskan masa membawa pengalaman terbaik. Beri balik untuk membantu pemaju membuat NewPipe lebih baik sambil menikmati secawan kopi.</string>
-    <string name="website_title">Laman Web</string>
-    <string name="website_encouragement">Lawati Laman Web NewPipe untuk maklumat lanjut dan berita.</string>
     <string name="privacy_policy_title">Dasar Privasi NewPipe</string>
     <string name="privacy_policy_encouragement">Projek NewPipe mengambil perhatian privasi anda dengan sangat serius. Oleh itu, aplikasi tidak mengumpulkan sebarang data tanpa persetujuan anda.
 \nDasar privasi NewPipe menerangkan secara terperinci apa data dihantar dan disimpan apabila anda menghantar laporan ranap.</string>
@@ -315,7 +307,7 @@
     <string name="list">Senarai</string>
     <string name="grid">Grid</string>
     <string name="auto">Auto</string>
-    <string name="app_update_notification_content_title">Kemas kini NewPipe Tersedia!</string>
+    <string name="app_update_notification_content_title">Kemas kini HyMusic Tersedia!</string>
     <string name="app_update_notification_content_text">Ketik untuk muat turun</string>
     <string name="missions_header_finished">Selesai</string>
     <string name="paused">dijeda</string>

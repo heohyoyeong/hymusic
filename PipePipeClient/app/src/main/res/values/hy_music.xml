@@ -1,3 +1,7 @@
 <resources>
     <string name="hy_music_label" translatable="false">음악</string>
+    <string name="hy_licenses" translatable="false">앱 정보 및 라이선스</string>
+    <string name="hy_notice" translatable="false">영상 기능은 NewPipe 및 PipePipe 5.7.1을 기반으로 수정했습니다.\n© NewPipe, PipePipe 및 HyMusic 기여자\nGNU GPL v3에 따라 제공되며 보증은 없습니다.</string>
+    <string name="hy_copy_log" translatable="false">오류 내용 복사</string>
+
 </resources>

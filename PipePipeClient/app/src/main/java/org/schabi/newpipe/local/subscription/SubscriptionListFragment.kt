@@ -251,8 +251,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
 
     private fun showChannelLongPressDialog(channel: ChannelInfoItem) {
         val commandsList = mutableListOf(
-            getString(R.string.share),
-            getString(R.string.open_in_browser)
+            getString(R.string.share)
         )
 
         // Add "Remove from group" option if we're viewing a specific group (not "All")
@@ -272,8 +271,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
                     channel.url,
                     channel.thumbnailUrl
                 )
-                1 -> ShareUtils.openUrlInBrowser(requireContext(), channel.url)
-                2 -> {
+                1 -> {
                     if (groupId != FeedGroupEntity.GROUP_ALL_ID) {
                         // Remove from group
                         removeChannelFromGroup(channel)
@@ -282,7 +280,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
                         unsubscribeChannel(channel)
                     }
                 }
-                3 -> {
+                2 -> {
                     if (groupId != FeedGroupEntity.GROUP_ALL_ID) {
                         // Unsubscribe (when "Remove from group" is shown)
                         unsubscribeChannel(channel)

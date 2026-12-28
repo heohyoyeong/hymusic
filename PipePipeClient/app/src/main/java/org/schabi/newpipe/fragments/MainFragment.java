@@ -189,6 +189,7 @@ public class MainFragment extends BaseFragment
     private void setupTabs() {
         tabsList.clear();
         tabsList.addAll(tabsManager.getTabs());
+        binding.mainTabLayout.setVisibility(tabsList.size() > 1 ? View.VISIBLE : View.GONE);
 
         if (pagerAdapter == null || !pagerAdapter.sameTabs(tabsList)) {
             pagerAdapter = new SelectedTabsPagerAdapter(requireContext(),

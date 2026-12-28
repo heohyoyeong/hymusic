@@ -405,7 +405,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             ? androidx.core.graphics.drawable.IconCompat
                                     .createWithAdaptiveBitmap(bitmap.get())
                             : androidx.core.graphics.drawable.IconCompat
-                                    .createWithResource(context, R.mipmap.ic_launcher);
+                                    .createWithResource(context, R.drawable.hy_icon);
                     final android.content.Intent launch = new android.content.Intent(context,
                             PlayPlaylistShortcutActivity.class)
                             .setAction(android.content.Intent.ACTION_VIEW)

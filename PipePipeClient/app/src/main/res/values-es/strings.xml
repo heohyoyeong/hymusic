@@ -169,10 +169,10 @@
 <string name="just_once">Solo una vez</string>
 <string name="file">Archivo</string>
 <string name="notifications">Notificaciones</string>
-<string name="notification_channel_name">Notificación de PipePipe</string>
-<string name="notification_channel_description">Notificaciones para el reproductor de PipePipe</string>
+<string name="notification_channel_name">Notificación de HyMusic</string>
+<string name="notification_channel_description">Notificaciones para el reproductor de HyMusic</string>
 <string name="app_update_notification_channel_name">Notificación de actualización de la aplicación</string>
-<string name="app_update_notification_channel_description_new">Notificaciones de nuevas versiones de PipePipe</string>
+<string name="app_update_notification_channel_description_new">Notificaciones de nuevas versiones de HyMusic</string>
 <string name="hash_channel_name">Notificación de hash de vídeo</string>
 <string name="hash_channel_description">Notificaciones sobre el progreso del hash de vídeo</string>
 <string name="streams_notification_channel_name">Nuevas transmisiones</string>
@@ -189,7 +189,7 @@
 <string name="recaptcha_cookies_cleared">Las cookies de reCAPTCHA han sido borradas</string>
 <string name="import_data_summary">Sobrescribe tu historial actual, suscripciones, listas de reproducción y (opcionalmente) configuraciones</string>
 <string name="export_data_summary">Exportar historial, suscripciones, listas de reproducción y configuraciones</string>
-<string name="clear_cookie_summary_new">Borra las cookies que PipePipe almacena cuando resuelves un reCAPTCHA</string>
+<string name="clear_cookie_summary_new">Borra las cookies que HyMusic almacena cuando resuelves un reCAPTCHA</string>
 <string name="clear_views_history_title">Borrar historial de reproducciones</string>
 <string name="clear_views_history_summary">Elimina el historial de transmisiones reproducidas y las posiciones de reproducción</string>
 <string name="delete_view_history_alert">¿Borrar todo el historial de reproducciones?</string>
@@ -230,7 +230,7 @@
 <string name="restore_defaults_confirmation">¿Desea restablecer los valores predeterminados?</string>
 <string name="permission_display_over_apps">Dar permiso para mostrar sobre otras aplicaciones</string>
 <string name="invalid_color_toast">Color inválido</string>
-<string name="error_report_notification_title_new">PipePipe encontró un error, toque para reportar</string>
+<string name="error_report_notification_title_new">HyMusic encontró un error, toque para reportar</string>
 <string name="error_report_notification_toast">Ocurrió un error, vea la notificación</string>
 <string name="sorry_string">Lo siento, eso no debería haber sucedido.</string>
 <string name="error_report_button_text">Reportar este error por correo electrónico</string>
@@ -305,7 +305,7 @@
 <string name="msg_name">Nombre de archivo</string>
 <string name="msg_threads">Hilos</string>
 <string name="msg_error">Error</string>
-<string name="msg_running_new">PipePipe Descargando</string>
+<string name="msg_running_new">HyMusic Descargando</string>
 <string name="msg_running_detail">Toca para más detalles</string>
 <string name="msg_calculating_hash">Calculando hash</string>
 <string name="msg_wait">Por favor espera…</string>
@@ -324,12 +324,8 @@
 <string name="charset_most_special_characters">Mayoría de caracteres especiales</string>
 <string name="toast_no_player">No hay aplicación instalada para reproducir este archivo</string>
 <!-- About -->
-<string name="title_activity_about_new">Acerca de PipePipe</string>
+<string name="title_activity_about_new">Acerca de HyMusic</string>
 <string name="tab_about">Acerca de</string>
-<string name="app_description_new">Una aplicación Android FLOSS que te permite navegar YouTube, NicoNico y BiliBili libremente</string>
-<string name="contribution_title">Contribuir</string>
-<string name="contribution_encouragement">Ya sean ideas de traducción, cambios de diseño, limpieza de código o cambios importantes en el código, toda ayuda es bienvenida. ¡Cuanto más se haga, mejor será!</string>
-<string name="donation_title">Donar</string>
 <!-- History -->
 <string name="title_activity_history">Historial</string>
 <string name="action_history">Historial</string>
@@ -488,8 +484,8 @@
 <string name="high_quality_larger">Alta calidad (mayor)</string>
 <string name="low_quality_smaller">Baja calidad (menor)</string>
 <string name="dont_show">No mostrar</string>
-<string name="app_update_unavailable_toast">Estás ejecutando la última versión de PipePipe</string>
-<string name="app_update_notification_content_title_new">¡Hay una actualización disponible de PipePipe!</string>
+<string name="app_update_unavailable_toast">Estás ejecutando la última versión de HyMusic</string>
+<string name="app_update_notification_content_title_new">¡Hay una actualización disponible de HyMusic!</string>
 <string name="app_update_notification_content_text">Toca para descargar</string>
 <string name="missions_header_finished">Terminado</string>
 <string name="missions_header_pending">Pendiente</string>
@@ -523,7 +519,7 @@
 <string name="error_http_unsupported_range">El servidor no acepta descargas multi-hilo, intente de nuevo con @string/msg_threads = 1</string>
 <string name="error_http_not_found">No encontrado</string>
 <string name="error_postprocessing_failed">La postproducción falló</string>
-<string name="error_postprocessing_stopped_new">PipePipe se cerró mientras trabajaba en el archivo</string>
+<string name="error_postprocessing_stopped_new">HyMusic se cerró mientras trabajaba en el archivo</string>
 <string name="error_insufficient_storage">No hay espacio disponible en el dispositivo</string>
 <string name="error_progress_lost">Progreso perdido, porque el archivo fue eliminado</string>
 <string name="error_timeout">Tiempo de conexión agotado</string>
@@ -599,12 +595,12 @@
 <string name="feed_update_threshold_option_always_update">Siempre actualizar</string>
 <string name="feed_load_error">Error al cargar el feed</string>
 <string name="feed_load_error_account_info">No se pudo cargar el feed para \'%s\'.</string>
-<string name="feed_load_error_terminated_new">La cuenta del autor ha sido terminada.\nPipePipe no podrá cargar este feed en el futuro.\n¿Quieres cancelar la suscripción a este canal?</string>
+<string name="feed_load_error_terminated_new">La cuenta del autor ha sido terminada.\nHyMusic no podrá cargar este feed en el futuro.\n¿Quieres cancelar la suscripción a este canal?</string>
 <string name="feed_load_error_fast_unknown">El modo rápido del feed no proporciona más información sobre esto.</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">Habilitar modo rápido</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">Desactivar modo rápido</string>
 <string name="feed_use_dedicated_fetch_method_help_text_new">¿Crees que la carga del feed es demasiado lenta\? Si es así, intenta habilitar la carga rápida (puedes cambiarlo en la configuración o presionando el botón de abajo).\n\n
-    \nPipePipe ofrece dos estrategias de carga de feed:\n\n• Obtener el canal de suscripción completo, que es lento pero completo.\n\n• Usar un punto de servicio dedicado, que es rápido pero generalmente no completo.\n\n
+    \nHyMusic ofrece dos estrategias de carga de feed:\n\n• Obtener el canal de suscripción completo, que es lento pero completo.\n\n• Usar un punto de servicio dedicado, que es rápido pero generalmente no completo.\n\n
     \nLa diferencia entre los dos es que el rápido generalmente carece de alguna información, como la duración o tipo del elemento (no puede distinguir entre vídeos en vivo y normales) y puede devolver menos elementos.\n\n
     \nYouTube es un ejemplo de un servicio que ofrece este método rápido con su feed RSS.\n\n
     \nEntonces la elección se reduce a lo que prefieres: rapidez o información precisa.</string>
@@ -630,7 +626,7 @@
 <string name="sponsor_block_skip_preview_toast">Vista previa/recapitulación omitida</string>
 <string name="sponsor_block_skip_filler_toast">Relleno omitido</string>
 <string name="sponsor_block_confirm_reset_colors">¿Estás seguro de que deseas restablecer los colores de categoría?</string>
-<string name="content_not_supported_new">Este contenido aún no es compatible con PipePipe.\n\nEsperamos que sea compatible en una versión futura.</string>
+<string name="content_not_supported_new">Este contenido aún no es compatible con HyMusic.\n\nEsperamos que sea compatible en una versión futura.</string>
 <string name="detail_sub_channel_thumbnail_view_description">Miniatura de avatar del canal</string>
 <string name="channel_created_by">Creado por %s</string>
 <string name="video_detail_by">Por %s</string>
@@ -645,11 +641,11 @@
 <string name="no_appropriate_file_manager_message_android_10">No se encontró un gestor de archivos apropiado para esta acción.
     \nPor favor, instala un gestor de archivos compatible con el marco de acceso a almacenamiento</string>
 <string name="georestricted_content">Este contenido no está disponible en tu país.</string>
-<string name="youtube_music_premium_content_new">Este vídeo está disponible solo para miembros de YouTube Music Premium, por lo que no se puede transmitir o descargar por PipePipe.</string>
+<string name="youtube_music_premium_content_new">Este vídeo está disponible solo para miembros de YouTube Music Premium, por lo que no se puede transmitir o descargar por HyMusic.</string>
 <string name="live_not_started">El directo no ha comenzado aún.</string>
 <string name="account_terminated">Cuenta terminada</string>
 <string name="service_provides_reason">%s proporciona esta razón:</string>
-<string name="paid_content_new">Este contenido está disponible solo para usuarios que han pagado, por lo que no se puede transmitir o descargar por PipePipe.</string>
+<string name="paid_content_new">Este contenido está disponible solo para usuarios que han pagado, por lo que no se puede transmitir o descargar por HyMusic.</string>
 <string name="featured">Destacado</string>
 <string name="radio">Radio</string>
 <string name="auto_device_theme_title">Automático (tema del dispositivo)</string>
@@ -787,20 +783,15 @@
 <string name="dont_auto_queue_long_description">Solo poner en cola automáticamente vídeos de menos de 6 min</string>
 <string name="enable_notification_text">Por favor, habilita las notificaciones para esta aplicación para asegurar su funcionamiento normal. Solo te alertaremos cuando sea necesario.</string>
 <string name="enable_notification_title">Habilitar notificación</string>
-<string name="sponsor_promote">Conviértete en un patrocinador</string>
 <string name="random_play_order_title">Orden aleatorio</string>
 <string name="random_play_order_summary">Baraja automáticamente tus listas de reproducción locales cuando se reproduzcan en segundo plano</string>
-<string name="update_log">### Nuevas funciones\n\n- Se mejoró significativamente la velocidad de actualización de suscripciones y se redujo el uso de memoria\n- Se agregó compatibilidad para ordenar comentarios\n- Se agregó compatibilidad con Volumen estable de YouTube (actívelo en Configuración avanzada)\n- Los archivos descargados ahora incorporan el título del video, el autor y la miniatura\n- Se agregó compatibilidad para incorporar segmentos de SponsorBlock como capítulos en los archivos descargados\n\n### Correcciones de errores\n\n- Se corrigió un problema por el cual todos los videos de YouTube no se reproducían en ciertas condiciones\n- Se corrigió un problema por el cual la descarga de videos de YouTube a veces seleccionaba la pista de audio incorrecta\n- Se corrigió una interfaz anómala de la página del reproductor en ciertas condiciones\n- Se corrigieron problemas de desincronización entre audio y video en el reproductor en ciertas condiciones\n- Se corrigió un problema por el cual el volumen de la reproducción en segundo plano no se restauraba después de recibir una notificación\n- Se corrigió un problema por el cual mantener presionado para avanzar rápidamente durante una transmisión en vivo podía causar una velocidad de reproducción anómala\n- Se corrigió un problema por el cual la calidad de los videos de YouTube bajaba a la configuración más baja y no se podía cambiar en ciertas condiciones\n- Se corrigió un problema por el cual los íconos de los grupos de canales a veces cambiaban inesperadamente\n- Se corrigió la visualización anómala de miniaturas para NicoNico\n- Se corrigieron varios bloqueos que ocurrían en condiciones específicas\n\n### Cambios de comportamiento\n\n- Se mejoró la visualización y redacción de los mensajes de error\n- Se mejoró la visualización de miniaturas para videos verticales\n- Los comentarios padre de las respuestas ahora se contraen de forma predeterminada\n- Se eliminó SponsorBlock de BiliBili, que ya no está disponible</string>
 <string name="speeding_playback_title">Mantener presionado para acelerar la reproducción</string>
-<string name="view_on_github">Ver en GitHub</string>
-<string name="donation_dialog_title">Apoya el proyecto</string>
-<string name="donation_dialog_message">Gracias por usar PipePipe. Si te resulta útil, por favor, considera convertirte en un patrocinador en Ko-Fi. Tu apoyo es importante para mí y me ayuda a añadir más características emocionantes. ¡Cualquier contribución cuenta! 😇</string>
 <string name="fullscreen_gesture_control_summary">Usa gestos para entrar / salir de pantalla completa</string>
 <string name="fullscreen_gesture_control_title">Control de gestos en pantalla completa</string>
-<string name="require_audio_focus_summary">Asegúrate de que solo PipePipe esté reproduciendo audio</string>
+<string name="require_audio_focus_summary">Asegúrate de que solo HyMusic esté reproduciendo audio</string>
 <string name="require_audio_focus_title">Requiere enfoque de audio</string>
 <string name="decoder_init_failure">Fallo en la inicialización del decodificador</string>
-<string name="unable_to_decode_summary">Su dispositivo no tiene los decodificadores de hardware requeridos, por lo que no puede reproducir este vídeo en PipePipe.\nPor favor, descárguelo y reprodúzcalo en VLC.</string>
+<string name="unable_to_decode_summary">Su dispositivo no tiene los decodificadores de hardware requeridos, por lo que no puede reproducir este vídeo en HyMusic.\nPor favor, descárguelo y reprodúzcalo en VLC.</string>
 <string name="settings_category_gestures_summary">Configuración de gestos</string>
 <string name="settings_category_bullet_comments_summary">Configuración de danmaku</string>
 <string name="settings_category_backup_title">Respaldar</string>
@@ -816,14 +807,6 @@
 <string name="filter_field_summary">Aplicar filtros a</string>
 <string name="channel_videos">Vídeos del canal</string>
 <string name="success">Correcto</string>
-<string name="proxy_token_title">Token</string>
-<string name="proxy_token_summary">Pega your token aquí. Puedes obtener tu token a través de una donación a Ko-fi.</string>
-<string name="enable_proxy_title">Habilitar Proxy</string>
-<string name="enable_proxy_summary">Omitir el bloqueo de IP de YouTube y las restricciones de edad sin inicio de sesión</string>
-<string name="check_token_validity">Comprobar la validez del token</string>
-<string name="valid_until">Válido hasta</string>
-<string name="token_expired">Token expirado</string>
-<string name="subscription_kofi_title">Conviértete en un patrocinador en Ko-fi</string>
 <string name="show_stream_details">Mostrar detalles de la transmisión</string>
 <string name="show_prerelease_description">Las actualizaciones de prelanzamiento son más rápidas, pero pueden contener algunos errores</string>
 <string name="show_prerelease_title">Mostrar pre-lanzamientos</string>
@@ -872,7 +855,6 @@
 <string name="sponsor_block_show_manual_skip_title">Mostrar botones manuales</string>
 <string name="sponsor_block_show_manual_skip_summary">Mostrar botones en pantalla para omitir/desomitir manualmente segmentos. Se recomienda habilitar esto al configurar las categorías de SponsorBlock para omitir manualmente.</string>
 <string name="filter_by_channel_summary">Ocultar videos, listas de reproducción y canales de estos canales</string>
-<string name="settings_category_proxy_title">Proxy (Partidarios)</string>
 <string name="video_not_released">El directo aún no se ha publicado.</string>
 <string name="filter_by_channel_title">Canales bloqueados</string>
 <string name="filter_shorts_title">Filtrar vídeos cortos</string>
@@ -889,7 +871,6 @@
 <string name="always_start_from_beginning_title">Siempre empieza a reproducir desde el principio</string>
 <string name="fetch_full_playlist_title">Cargar lista de reproducción completa</string>
 <string name="fetch_full_playlist_summary">Carga todo el contenido de una vez al abrir las listas de reproducción</string>
-<string name="temp">Hemos encontrado un método estable para descifrar el nuevo cifrado de YouTube para usuarios con sesión iniciada, por lo que se ha reabierto la función de inicio de sesión de YouTube. Si lo necesitas, vuelve a iniciar sesión a través de Ajustes &gt; Cuentas &gt; YouTube.</string>
 <string name="add_filter">Añadir filtro</string>
 <string name="no_filters">Sin filtros aún</string>
 <string name="stream_processing_notification_title">Procesando flujos</string>
@@ -901,7 +882,6 @@
 <string name="failed_streams">Transmisiones fallidas</string>
 <string name="auto_ellipsize_summary">Acortar automáticamente el título y los comentarios que son demasiado largos</string>
 <string name="auto_ellipsize_title">Auto Elipsizar</string>
-<string name="announcement">Anuncio</string>
 <string name="remove_from_group">Eliminar del grupo</string>
 <string name="channel_removed_from_group">Eliminado del grupo</string>
 <string name="max_bullet_comments_rows_top_summary">Filas máximas para danmaku superior</string>
@@ -1025,7 +1005,7 @@
 <string name="import_soundcloud_subscriptions_title">Importar desde SoundCloud</string>
 <string name="import_soundcloud_subscriptions_summary">Importar suscripciones desde un perfil de SoundCloud</string>
 <string name="clear_subscriptions_title">Borrar suscripciones</string>
-<string name="clear_subscriptions_summary">Eliminar todos los canales suscritos de PipePipe</string>
+<string name="clear_subscriptions_summary">Eliminar todos los canales suscritos de HyMusic</string>
 <string name="clear_subscriptions_confirmation">¿Borrar todas las suscripciones? Esto no se puede deshacer.</string>
 <string name="subscriptions_cleared">Suscripciones borradas</string>
 <string name="fetch_subscription_details_title">¿Obtener detalles del canal?</string>
@@ -1165,7 +1145,7 @@
 <string name="plugin_installing">Instalando %s…</string>
 <string name="plugin_install_failed">No se pudo instalar %1$s: %2$s</string>
 <string name="plugin_repository_failed">No se pudo cargar %1$s: %2$s</string>
-<string name="plugin_restart_required">Reinicia PipePipe para aplicar los cambios de los plugins</string>
+<string name="plugin_restart_required">Reinicia HyMusic para aplicar los cambios de los plugins</string>
 <string name="plugin_restart">Reiniciar</string>
 <string name="plugin_status_loaded">Versión %s</string>
 <string name="plugin_status_pending">Versión %s, activa tras reiniciar</string>
@@ -1222,7 +1202,7 @@
 <string name="missing_plugin_ignore">No volver a mostrar</string>
 <string name="missing_plugin_not_found">No se encuentra en su repositorio</string>
 <string name="logout_keep_webview_session_title">Mantener sesión web al cerrar sesión</string>
-<string name="logout_keep_webview_session_summary">Cerrar sesión solo elimina la cuenta de PipePipe y mantiene la sesión del sitio web, por lo que volver a iniciar sesión es más rápido</string>
+<string name="logout_keep_webview_session_summary">Cerrar sesión solo elimina la cuenta de HyMusic y mantiene la sesión del sitio web, por lo que volver a iniciar sesión es más rápido</string>
 <string name="login_expired_toast">La sesión de %1$s ha expirado, se ha cerrado tu sesión</string>
 <string name="early_buffer_title">Búfer tras iniciar o buscar</string>
 <string name="early_buffer_summary">Cuánto cargar por adelantado hasta que se hayan reproducido 30 segundos seguidos (actualmente %s). Un valor más bajo ahorra datos cuando buscas o sales de un video antes de tiempo, el búfer completo protege más contra una mala conexión. Los cambios requieren reiniciar el reproductor</string>

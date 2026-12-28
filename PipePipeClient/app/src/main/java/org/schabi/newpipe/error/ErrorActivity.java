@@ -1,12 +1,7 @@
 package org.schabi.newpipe.error;
 
 import android.app.Activity;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -15,29 +10,22 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.NotificationCompat;
 import com.grack.nanojson.JsonWriter;
 import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityErrorBinding;
-import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.plugin.PluginManifest;
 import org.schabi.newpipe.plugin.PluginManager;
-import org.schabi.newpipe.util.ErrorMatcher;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
-import org.schabi.newpipe.util.utils;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 
-import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
-import static org.schabi.newpipe.extractor.NewPipe.getDownloader;
 import static org.schabi.newpipe.extractor.NewPipe.getYoutubePlayerClient;
 import static org.schabi.newpipe.util.Localization.assureCorrectAppLanguage;
 
@@ -70,12 +58,6 @@ public class ErrorActivity extends AppCompatActivity {
     public static final String TAG = ErrorActivity.class.toString();
     // BUNDLE TAGS
     public static final String ERROR_INFO = "error_info";
-
-    public static final String ERROR_EMAIL_ADDRESS = "feedback@pipepipe.dev";
-    public static final String ERROR_EMAIL_SUBJECT = "Exception in ";
-
-    public static final String ERROR_GITHUB_ISSUE_URL
-            = "https://github.com/InfinityLoop1308/PipePipe/issues";
 
     public static final DateTimeFormatter CURRENT_TIMESTAMP_FORMATTER
             = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -128,28 +110,10 @@ public class ErrorActivity extends AppCompatActivity {
         blamedPlugin = target.getPlugin();
         blamedPluginIssueUrl = target.getIssueUrl();
 
-        // important add guru meditation
-        addGuruMeditation();
         currentTimeStamp = CURRENT_TIMESTAMP_FORMATTER.format(LocalDateTime.now());
-
-        activityErrorBinding.errorReportEmailButton.setOnClickListener(v ->
-                openPrivacyPolicyDialog(this, "EMAIL"));
 
         activityErrorBinding.errorReportCopyButton.setOnClickListener(v ->
                 ShareUtils.copyToClipboard(this, buildMarkdown()));
-
-        activityErrorBinding.errorReportGitHubButton.setOnClickListener(v ->
-                openPrivacyPolicyDialog(this, "GITHUB"));
-
-        // a plugin failure is not PipePipe's to fix, so neither channel reaches the app
-        if (blamedPlugin != null) {
-            activityErrorBinding.errorReportGitHubButton
-                    .setText(R.string.error_report_plugin_button);
-            activityErrorBinding.errorReportGitHubButton
-                    .setOnClickListener(v -> openPluginIssueDialog());
-            activityErrorBinding.errorReportEmailButton
-                    .setOnClickListener(v -> openPluginIssueDialog());
-        }
 
         // normal bugreport
         buildInfo(errorInfo);
@@ -161,55 +125,6 @@ public class ErrorActivity extends AppCompatActivity {
             Log.e(TAG, e);
         }
 
-        Context context = this;
-
-        if(false) {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    Downloader downloader = getDownloader();
-                    try {
-                        String resp = downloader.get(ErrorMatcher.BASE_URL).responseBody();
-                        String[] stackTraces = errorInfo.getStackTraces();
-                        String matchKind = stackTraces[0].split(":")[0];
-                        String targetUrl = new ErrorMatcher(resp).getMatch(matchKind, String.join("", stackTraces));
-                        if (targetUrl != null) {
-                            Intent intent = new Intent(Intent.ACTION_VIEW);
-                            intent.setData(Uri.parse(targetUrl));
-                            PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ?
-                                    PendingIntent.FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT : FLAG_UPDATE_CURRENT);
-
-                            String channelId = getString(R.string.notification_channel_id);
-
-                            // Create a notification builder
-                            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
-                                    .setSmallIcon(R.drawable.ic_pipepipe)
-                                    .setContentTitle(getString(R.string.error_match_notification_title))
-                                    .setContentText("Last update: "
-                                            + utils.convertDateToYYYYMMDD(targetUrl.split("-")[targetUrl.split("-").length - 1])
-                                            + " - " + getString(R.string.error_match_notification_text))
-                                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                                    .setContentIntent(pendingIntent)
-                                    .setAutoCancel(true); // Auto-cancel the notification when clicked
-
-                            // Show the notification
-                            NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                            ;
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                // Define the notification channel
-                                NotificationChannel channel = new NotificationChannel(channelId, getString(R.string.error_match_notification_title), NotificationManager.IMPORTANCE_DEFAULT);
-                                notificationManager.createNotificationChannel(channel);
-                            }
-
-                            notificationManager.notify(0, builder.build());
-
-                        }
-                    } catch (Exception ignored) {
-
-                    }
-                }
-            }).start();
-        }
     }
 
     @Override
@@ -231,46 +146,6 @@ public class ErrorActivity extends AppCompatActivity {
         } else {
             return false;
         }
-    }
-
-    private void openPrivacyPolicyDialog(final Context context, final String action) {
-        if (action.equals("EMAIL")) { // send on email
-            final Intent i = new Intent(Intent.ACTION_SENDTO)
-                    .setData(Uri.parse("mailto:")) // only email apps should handle this
-                    .putExtra(Intent.EXTRA_EMAIL, new String[]{ERROR_EMAIL_ADDRESS})
-                    .putExtra(Intent.EXTRA_SUBJECT, ERROR_EMAIL_SUBJECT
-                            + getString(R.string.app_name) + " "
-                            + BuildConfig.VERSION_NAME)
-                    .putExtra(Intent.EXTRA_TEXT, buildJson());
-            ShareUtils.openIntentInApp(context, i, true);
-        } else if (action.equals("GITHUB")) { // open the issue page of whoever owns the failure
-            ShareUtils.openUrlInBrowser(this, ERROR_GITHUB_ISSUE_URL, false);
-        }
-    }
-
-    /**
-     * Plugins are third party code, so their failures are not PipePipe issues. Send the
-     * user to the plugin's tracker, or tell them who to reach when it declares none.
-     */
-    private void openPluginIssueDialog() {
-        final String plugin = blamedPlugin.getName() + " " + blamedPlugin.getVersionName();
-        if (blamedPluginIssueUrl == null) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.error_report_plugin_title)
-                    .setMessage(getString(R.string.error_report_plugin_no_tracker,
-                            plugin, blamedPlugin.getAuthor()))
-                    .setPositiveButton(R.string.ok, null)
-                    .show();
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.error_report_plugin_title)
-                .setMessage(getString(R.string.error_report_plugin_message, plugin,
-                        blamedPluginIssueUrl))
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.error_report_plugin_open, (d, which) ->
-                        ShareUtils.openUrlInBrowser(this, blamedPluginIssueUrl, false))
-                .show();
     }
 
     private String formErrorText(final String[] el) {
@@ -454,12 +329,5 @@ public class ErrorActivity extends AppCompatActivity {
                 + " " + (osBase.isEmpty() ? "Android" : osBase)
                 + " " + Build.VERSION.RELEASE
                 + " - " + Build.VERSION.SDK_INT;
-    }
-
-    private void addGuruMeditation() {
-        //just an easter egg
-        String text = activityErrorBinding.errorSorryView.getText().toString();
-        text += "\n" + getString(R.string.guru_meditation);
-        activityErrorBinding.errorSorryView.setText(text);
     }
 }

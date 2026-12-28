@@ -55,16 +55,8 @@
     <string name="privacy_policy_encouragement">NewPipe projekts uztver jūsu privātumu ļoti nopietni . Tāpēc lietotne nesavāc datus bez jūsu piekrišanas.
 \nNewPipe privātuma politika sīki izskaidro, kādi dati tiek nosūtīti un uzglabāti, nosūtot kļūdas ziņojumu.</string>
     <string name="privacy_policy_title">NewPipe Privātuna Politika</string>
-    <string name="website_encouragement">Apmeklēt NewPipe mājaslapu, lai iegūtu vairāk informācijas un ziņu.</string>
-    <string name="website_title">Mājaslapa</string>
-    <string name="donation_encouragement">Newpipe izstrādā brīvprātīgie, kas pavada savu brīvo laiku, sniedzot vislabāko lietotāju pieredzi. Dodiet palīdzību izstrādātājiem, kuri padara NewPipe vēl lābāku.</string>
-    <string name="donation_title">Ziedot</string>
-    <string name="view_on_github">Apskatīt GitHub</string>
-    <string name="contribution_encouragement">Vienalga, kādas idejas Jums ir; Tulkojuma, dizaina izmaiņu, koda tīrīšanas vai reāli smagas kodu izmaiņas - palīdzība vienmēr ir laipni gaidīta. Jo vairāk tiek darīts, jo labāks tas kļūst!</string>
-    <string name="contribution_title">Atbalstiet</string>
-    <string name="app_description">Libre, viegla atskaņošana uz Android.</string>
     <string name="tab_about">Par</string>
-    <string name="title_activity_about">Par NewPipe</string>
+    <string name="title_activity_about">Par HyMusic</string>
     <string name="toast_no_player">Nav instalētu aplikāciju, lai atskaņotu šo failu</string>
     <string name="charset_most_special_characters">Lielākā daļa īpašo rakstzīmju</string>
     <string name="charset_letters_and_digits">Burti un cipari</string>
@@ -81,7 +73,7 @@
     <string name="msg_wait">Lūdzu uzgaidiet…</string>
     <string name="msg_calculating_hash">Aprēķina</string>
     <string name="msg_running_detail">Nospiediet priekš detaļām</string>
-    <string name="msg_running">NewPipe lejupielādē</string>
+    <string name="msg_running">HyMusic lejupielādē</string>
     <string name="msg_error">Kļūda</string>
     <string name="msg_threads">Procesi</string>
     <string name="msg_name">Faila nosaukums</string>
@@ -200,7 +192,7 @@
     <string name="delete_view_history_alert">Izdzēst visu skatīšanās vēsturi\?</string>
     <string name="clear_views_history_summary">Izdzēš atskaņoto videoklipu un atskaņošanas pozīciju vēsturi</string>
     <string name="clear_views_history_title">Notīrīt skatīšanās vēsturi</string>
-    <string name="clear_cookie_summary">Notīrīt sīkfailus , kurus NewPipe saglabā, kad jūs atrisinat reCAPTCHA</string>
+    <string name="clear_cookie_summary">Notīrīt sīkfailus , kurus HyMusic saglabā, kad jūs atrisinat reCAPTCHA</string>
     <string name="export_data_summary">Eksportēt vēsturi, abonementus, atskaņošanas sarakstus un iestatījumus</string>
     <string name="import_data_summary">Pārrakstīt jūsu tagadējo vēsturi, abonementus, atskaņošanas sarakstus un (pēc izvēles) iestatījumus</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA sīkfaili tika izdzēsti</string>
@@ -211,10 +203,10 @@
     <string name="switch_to_popup">Pārslēgt uz Popup</string>
     <string name="switch_to_background">Pārslēgt uz Fonu</string>
     <string name="unknown_content">[Nezināms]</string>
-    <string name="app_update_notification_channel_description">Notifikācijas priekš NewPipe versijas</string>
+    <string name="app_update_notification_channel_description">Notifikācijas priekš HyMusic versijas</string>
     <string name="app_update_notification_channel_name">Aplikācijas Atjauninājuma Notifikācija</string>
-    <string name="notification_channel_description">Notifikācijas priekš NewPipe fona un popup atskaņotājiem</string>
-    <string name="notification_channel_name">NewPipe Notifikācija</string>
+    <string name="notification_channel_description">Notifikācijas priekš HyMusic fona un popup atskaņotājiem</string>
+    <string name="notification_channel_name">HyMusic Notifikācija</string>
     <string name="file">Fails</string>
     <string name="just_once">Tikai Vienreiz</string>
     <string name="always">Vienmēr</string>
@@ -267,12 +259,12 @@
     <string name="video_detail_by">No %s</string>
     <string name="channel_created_by">Izveidoja %s</string>
     <string name="detail_sub_channel_thumbnail_view_description">Kanāla avatāra attēls</string>
-    <string name="content_not_supported">NewPipe šo saturu vēl neatbalsta.
+    <string name="content_not_supported">HyMusic šo saturu vēl neatbalsta.
 \n
 \nCerams, ka to atbalstīs nākamajā versijā.</string>
     <string name="feed_use_dedicated_fetch_method_help_text">Vai jūs domājat, ka plūsmas atjaunināšana ir pārāk lēna\? Ja tā, mēģiniet iespējot ātro atjaunināšanu (to var mainīt iestatījumos vai nospiežot pogu zemāk).
 \n
-\nNewPipe piedāvā divas plūsmas atjaunināšanas stratēģijas:
+\nHyMusic piedāvā divas plūsmas atjaunināšanas stratēģijas:
 \n• Notiek visa abonēšanas kanāla iegūšana, kas ir lēna, bet pabeigta.
 \n• izmantojot īpašu servisu, kas ir ātrs, bet parasti nav pilnīgs.
 \n
@@ -354,7 +346,7 @@
     <string name="error_timeout">Savienojums pārtraukts</string>
     <string name="error_progress_lost">Progress zaudēts, jo fails tika izdzēsts</string>
     <string name="error_insufficient_storage">Ierīcē nav vietas</string>
-    <string name="error_postprocessing_stopped">Strādājot ar failu, NewPipe tika aizvērts</string>
+    <string name="error_postprocessing_stopped">Strādājot ar failu, HyMusic tika aizvērts</string>
     <string name="error_postprocessing_failed">Pēcapstrāde neizdevās</string>
     <string name="error_http_not_found">Nav atrasts</string>
     <string name="error_http_unsupported_range">Serveris nepieņem vairāku procesu lejupielādes, mēģiniet vēlreiz ar @ string / msg_threads = 1</string>
@@ -601,7 +593,7 @@
     <string name="feed_load_error_account_info">Nevarēja ielādēt straumi priekš \'%s\'.</string>
     <string name="feed_load_error">Kļūda lādējot plūsmu</string>
     <string name="feed_load_error_terminated">Autora konts tika slēgts.
-\nNewPipe turpmāk nevarēs ielādēt šo plūsmu.
+\nHyMusic turpmāk nevarēs ielādēt šo plūsmu.
 \nVai vēlaties atteikties no šī kanāla abonēšanas\?</string>
     <string name="feed_load_error_fast_unknown">Ātrās straumes režīms nesniedz vairāk informācijas par šo.</string>
     <string name="service_provides_reason">%s dod šādu pamatojumu:</string>

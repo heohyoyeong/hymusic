@@ -19,7 +19,8 @@ public class Main extends Activity implements ServiceConnection {
  boolean launchPending,isResumedForPlayback;
  int mint=0xffa4f5ce,bg=0xff101818,card=0xff1c2929,gray=0xffa5baba;
  LinearLayout root,rows;
- TextView title,state,time,count,shuffle,folderLabel;
+ TextView title,state,time,count,shuffle,folderLabel,mode;
+ LinearLayout panel;
  int revision=-1;
  ImageButton toggle;
  SeekBar bar;
@@ -66,20 +67,14 @@ public class Main extends Activity implements ServiceConnection {
   ScrollView scroll=new ScrollView(this);
   frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   musicTab.setOnClickListener(v->scroll.smoothScrollTo(0,0));
-  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(20),d(10),d(20),d(24));scroll.addView(root,-1,-2);
-  LinearLayout head=line(root,false);
-  label(head,"HyMusic",27,mint,62,true).setTypeface(Typeface.DEFAULT_BOLD);
-  button(head,android.R.drawable.ic_menu_close_clear_cancel,"재생 종료",48,()->p.finishSong("재생 종료"));
-  LinearLayout panel=line(root,true);panel.setBackground(shape(card,26));panel.setPadding(d(18),d(18),d(18),d(18));
-  View wave=new View(this){
-   protected void onDraw(Canvas c){
-    Paint pen=new Paint(1);float w=getWidth()/57f,h=getHeight()/2f;pen.setStrokeWidth(w*.54f);pen.setStrokeCap(Paint.Cap.ROUND);
-    for(int i=1;i<57;i++){
-     float a=(float)(h*(.09+.78*Math.sin(Math.PI*i/57)*Math.abs(Math.cos(i*.23)*Math.sin(i*1.12))));
-     pen.setColor(i<34?mint:0xff597c72);c.drawLine(w*i,h-a,w*i,h+a,pen);
-    }
-   }
-  };panel.addView(wave,-1,d(94));
+  root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(16),d(8),d(16),d(20));scroll.addView(root,-1,-2);
+  panel=line(root,true);panel.setVisibility(View.GONE);panel.setBackground(shape(card,20));panel.setPadding(d(16),d(4),d(16),d(12));
+  LinearLayout info=line(panel,false);
+  state=label(info,"",14,mint,48,true);
+  mode=label(info,"영상 보기",14,mint,48,false);
+  mode.setPadding(d(10),0,d(10),0);
+  mode.setVisibility(View.GONE);
+  button(info,android.R.drawable.ic_menu_close_clear_cancel,"재생 종료",48,()->p.finishSong("재생 종료"));
   video=new SurfaceView(this);
   video.setVisibility(View.GONE);
   panel.addView(video,-1,d(180));
@@ -88,15 +83,12 @@ public class Main extends Activity implements ServiceConnection {
    public void surfaceChanged(SurfaceHolder h,int f,int w,int height){}
    public void surfaceDestroyed(SurfaceHolder h){if(p!=null&&p.screen==h)p.display(null);}
   });
-  TextView mode=label(panel,"저장한 영상 보기",15,mint,48,false);
   mode.setOnClickListener(v->{
    boolean show=video.getVisibility()!=View.VISIBLE;
    video.setVisibility(show?View.VISIBLE:View.GONE);
-   wave.setVisibility(show?View.GONE:View.VISIBLE);
-   mode.setText(show?"음악 모드로 전환":"저장한 영상 보기");
+   mode.setText(show?"영상 접기":"영상 보기");
   });
-  state=label(panel,"",13,mint,28,false);
-  title=label(panel,"",22,Color.WHITE,38,false);title.setTypeface(Typeface.DEFAULT_BOLD);
+  title=label(panel,"",21,Color.WHITE,34,false);title.setTypeface(Typeface.DEFAULT_BOLD);
   bar=new SeekBar(this);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(mint));bar.setThumbTintList(android.content.res.ColorStateList.valueOf(mint));panel.addView(bar,-1,d(38));
   bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar b){dragging=true;}
@@ -108,21 +100,21 @@ public class Main extends Activity implements ServiceConnection {
   button(controls,android.R.drawable.ic_media_previous,"이전 곡",58,()->p.step(-1));
   toggle=button(controls,android.R.drawable.ic_media_play,"재생",64,()->{if(p.list.isEmpty())pick();else if(p.playing||p.mp!=null&&!p.ready)p.pause();else p.play();});
   button(controls,android.R.drawable.ic_media_next,"다음 곡",58,()->p.step(1));
-  LinearLayout add=line(root,false);add.setPadding(0,d(18),0,0);
-  TextView files=label(add,"+  파일 가져오기",16,bg,50,true);
-  files.setGravity(Gravity.CENTER);files.setBackground(shape(mint,16));
+  LinearLayout modes=line(root,false);modes.setPadding(0,d(12),0,0);
+  TextView files=label(modes,"+ 가져오기",14,bg,48,true);
+  files.setGravity(Gravity.CENTER);files.setBackground(shape(mint,14));
   files.setOnClickListener(v->pick());
-  folderLabel=label(root,"",14,gray,48,false);
-  folderLabel.setOnClickListener(v->chooseFolder());
-  LinearLayout modes=line(root,false);
-  TextView random=label(modes,"랜덤 한 곡",15,mint,48,true);
+  modes.addView(new View(this),d(8),1);
+  TextView random=label(modes,"랜덤 한 곡",14,mint,48,true);
   random.setGravity(Gravity.CENTER);random.setBackground(shape(card,16));
   random.setOnClickListener(v->{if(p!=null){if(p.list.isEmpty())pick();else p.select(p.order.random(p.index));}});
-  modes.addView(new View(this),d(10),1);
-  shuffle=label(modes,"셔플 꺼짐",15,mint,48,true);
+  modes.addView(new View(this),d(8),1);
+  shuffle=label(modes,"셔플 꺼짐",14,mint,48,true);
   shuffle.setGravity(Gravity.CENTER);
   shuffle.setOnClickListener(v->{if(p!=null){p.shuffle();render();}});
-  count=label(root,"재생목록",18,Color.WHITE,62,false);rows=line(root,true);
+  folderLabel=label(root,"",14,gray,48,false);
+  folderLabel.setOnClickListener(v->chooseFolder());
+  count=label(root,"재생목록",18,Color.WHITE,42,false);rows=line(root,true);
   bindService(new Intent(this,Player.class),this,BIND_AUTO_CREATE);
  }
  // Hand off to the stock PipePipe settings screen. No session data crosses this boundary.
@@ -199,9 +191,8 @@ public class Main extends Activity implements ServiceConnection {
   for(int n=0;n<p.list.size();n++){
    int i=n;Player.Song s=p.list.get(i);
    LinearLayout row=line(rows,false);
-   label(row,i==last?"♫   ":String.format("%02d   ",i+1),14,mint,60,false);
-   TextView t=label(row,s.title,16,i==last?mint:Color.WHITE,60,true);t.setOnClickListener(v->{if(p!=null)p.select(i);});
-   label(row,s.uri.startsWith("https:")?"온라인":"파일",12,gray,60,false);
+   label(row,i==last?"♫   ":String.format("%02d   ",i+1),14,mint,52,false);
+   TextView t=label(row,s.title,16,i==last?mint:Color.WHITE,52,true);t.setOnClickListener(v->{if(p!=null)p.select(i);});
    button(row,android.R.drawable.ic_menu_delete,"목록에서 삭제",48,()->{
     if(p.index==i){p.finishSong("재생할 곡을 선택하세요");p.index=-1;}else if(p.index>i)p.index--;
     p.hide(s);p.list.remove(i);p.save();last=-2;render();
@@ -217,8 +208,16 @@ public class Main extends Activity implements ServiceConnection {
   boolean on=p.order.shuffle;
   shuffle.setText(on?"셔플 켜짐":"셔플 꺼짐");
   shuffle.setBackground(shape(on?mint:card,16));shuffle.setTextColor(on?bg:mint);
-  state.setText(p.list.isEmpty()?"HYMUSIC   /   PLAYER":p.status);
-  title.setText(p.index<0?"오늘의 음악":p.list.get(p.index).title);
+  panel.setVisibility(p.list.isEmpty()?View.GONE:View.VISIBLE);
+  state.setText(p.status);
+  title.setText(p.index<0?"내 음악":p.list.get(p.index).title);
+  boolean hasVideo=p.index>=0&&(p.list.get(p.index).title.toLowerCase(Locale.ROOT)
+   .matches(".*[.](mp4|webm|mkv|3gp|m4v)$")||p.ready&&p.mp!=null&&p.mp.getVideoHeight()>0);
+  mode.setVisibility(hasVideo?View.VISIBLE:View.GONE);
+  if(!hasVideo&&video.getVisibility()==View.VISIBLE){
+   video.setVisibility(View.GONE);
+   mode.setText("영상 보기");
+  }
   boolean loading=p.mp!=null&&!p.ready;
   toggle.setImageResource(loading?android.R.drawable.ic_delete:p.playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
   toggle.setContentDescription(loading?"취소":p.playing?"일시정지":"재생");

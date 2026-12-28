@@ -244,8 +244,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             openLocalFilter();
         } else if (item.getItemId() == R.id.menu_item_sort) {
             showSortDialog();
-        } else if (item.getItemId() == R.id.menu_item_openInBrowser) {
-            ShareUtils.openUrlInBrowser(requireContext(), url);
         } else if (item.getItemId() == R.id.menu_item_share) {
             if (currentInfo != null) {
                 ShareUtils.shareText(requireContext(), name, url,

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <group android:id="@+id/menu_services_group" />
-    <group android:id="@+id/menu_tabs_group" />
-    <group android:id="@+id/menu_options_about_group" />
+    <item android:id="@+id/hy_downloads" android:title="@string/downloads" android:icon="@drawable/ic_file_download" />
+    <item android:id="@+id/hy_bookmarks" android:title="@string/tab_bookmarks" android:icon="@drawable/ic_bookmark" />
+    <item android:id="@+id/hy_subscriptions" android:title="@string/tab_subscriptions" android:icon="@drawable/ic_tv" />
+    <item android:id="@+id/hy_history" android:title="@string/action_history" android:icon="@drawable/ic_history" />
+    <item android:id="@+id/hy_settings" android:title="@string/settings" android:icon="@drawable/ic_settings" />
 </menu>

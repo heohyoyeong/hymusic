@@ -1384,21 +1384,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 : searchEditText.getText().toString();
 
         final ArrayList<Integer> serviceIds = new ArrayList<>();
-        final List<StreamingService> sortedServices = new ArrayList<>(NewPipe.getServices());
-        sortedServices.sort(Comparator
-                .comparingInt((StreamingService streamingService) -> {
-                    if (streamingService.getServiceId() == ServiceList.YouTube.getServiceId()) {
-                        return 0;
-                    }
-                    return ServiceHelper.isBeta(streamingService) ? 3 : 2;
-                })
-                .thenComparing(streamingService -> streamingService.getServiceInfo().getName()));
-        for (final StreamingService streamingService : sortedServices) {
-            serviceIds.add(streamingService.getServiceId());
-            if (streamingService.getServiceId() == ServiceList.YouTube.getServiceId()) {
-                serviceIds.add(SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID);
-            }
-        }
+        serviceIds.add(ServiceList.YouTube.getServiceId());
+        serviceIds.add(SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID);
 
         final int dialogServiceId = shouldUseYoutubeMusicUiService()
                 ? SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID

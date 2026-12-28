@@ -158,11 +158,6 @@
     <string name="toast_no_player">کاره‌ای برای پخش این پرونده نصب نشده است</string>
     <string name="title_activity_about">درباره نیوپایپ</string>
     <string name="tab_about">درباره</string>
-    <string name="app_description">پخش‌کننده آزاد سبُک برای اندروید.</string>
-    <string name="contribution_title">مشارکت</string>
-    <string name="view_on_github">دیدن روی گیت‌هاب</string>
-    <string name="donation_title">اعانه</string>
-    <string name="website_title">وب‌سایت</string>
     <string name="privacy_policy_title">سیاست حریم خصوصی نیوپایپ</string>
     <string name="app_license_title">پروانه نیوپایپ</string>
     <string name="title_activity_history">تاریخچه</string>
@@ -260,7 +255,6 @@
     <string name="msg_popup_permission">این اجازه برای گشودن در حالت
 \nتصویر در تصویر لازم است</string>
     <string name="popup_playing_toast">نمایش در حالت تصویر در تصویر</string>
-    <string name="contribution_encouragement">اگر ایده‌ای برای ترجمه، تغییر طراحی، پاک‌سازی کد و یا تغییرات واقعا سنگین کدنویسی دارید، از کمک‌تان همواره استقبال می‌کنیم. هر چه بیشتر کار کنیم، نتایج بهتری می‌گیریم!</string>
     <string name="notification_channel_description">آگاهی‌ها برای پخش‌کنندهٔ نیوپایپ</string>
     <string name="empty_subscription_feed_subtitle">چیزی جز کریکت اینجا نیست</string>
     <string name="no_subscribers">فاقد مشترک</string>
@@ -268,8 +262,6 @@
     <string name="player_recoverable_failure">در حال احیا از خطای پخش‌کننده</string>
     <string name="start_here_on_background">شروع پخش در پس‌زمینه</string>
     <string name="start_here_on_popup">شروع پخش در تصویر در تصویر</string>
-    <string name="donation_encouragement">نیوپایپ توسط داوطلبانی توسعه داده می‌شود که با صرف زمان آزاد‌شان، بهترین تجربه کاربری را برای شما به ارمغان می‌آورند. حمایت از توسعه‌دهندگان، به آنها کمک می‌کند تا حین لذت بردن از نوشیدن یک فنجان قهوه، نیوپایپ را به مراتب بهتر کنند.</string>
-    <string name="website_encouragement">برای اطلاعات و اخبار بیشتر، به وب‌سایت نیوپایپ سر بزنید.</string>
     <string name="switch_to_popup">تغییر وضعیت به تصویر در تصویر</string>
     <string name="drawer_open">باز کردن کشو</string>
     <string name="drawer_close">بستن کشو</string>

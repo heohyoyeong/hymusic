@@ -153,10 +153,10 @@
 <string name="just_once">仅一次</string>
 <string name="file">文件</string>
 <string name="notifications">通知</string>
-<string name="notification_channel_name">PipePipe 通知</string>
-<string name="notification_channel_description">PipePipe 播放器通知</string>
+<string name="notification_channel_name">HyMusic 通知</string>
+<string name="notification_channel_description">HyMusic 播放器通知</string>
 <string name="app_update_notification_channel_name">应用更新通知</string>
-<string name="app_update_notification_channel_description_new"> PipePipe 新版本通知</string>
+<string name="app_update_notification_channel_description_new"> HyMusic 新版本通知</string>
 <string name="hash_channel_name">视频哈希通知</string>
 <string name="hash_channel_description">视频哈希进度通知</string>
 <string name="streams_notification_channel_name">新串流</string>
@@ -173,7 +173,7 @@
 <string name="recaptcha_cookies_cleared">reCAPTCHA cookies 已清除</string>
 <string name="import_data_summary">覆盖您当前的历史记录、订阅、播放列表和（可选）设置</string>
 <string name="export_data_summary">导出历史记录、订阅、播放列表和设置</string>
-<string name="clear_cookie_summary_new">通过 reCAPTCHA 时清除 PipePipe 存储的 cookies</string>
+<string name="clear_cookie_summary_new">通过 reCAPTCHA 时清除 HyMusic 存储的 cookies</string>
 <string name="clear_views_history_title">清除观看历史</string>
 <string name="clear_views_history_summary">删除播放串流历史和播放位置</string>
 <string name="delete_view_history_alert">删除所有观看记录？</string>
@@ -215,7 +215,7 @@
 <string name="restore_defaults_confirmation">您想重置为默认吗？</string>
 <string name="permission_display_over_apps">授予在其他应用之上显示的权限</string>
 <!-- error activity -->
-<string name="error_report_notification_title_new">PipePipe 遇到错误，点击报告</string>
+<string name="error_report_notification_title_new">HyMusic 遇到错误，点击报告</string>
 <string name="error_report_notification_toast">发生错误，查看通知</string>
 <string name="sorry_string">抱歉，这不应该发生。</string>
 <string name="error_report_button_text">通过电子邮件报告此错误</string>
@@ -274,7 +274,7 @@
 <string name="msg_name">文件名</string>
 <string name="msg_threads">线程</string>
 <string name="msg_error">错误</string>
-<string name="msg_running_new">PipePipe 正在下载</string>
+<string name="msg_running_new">HyMusic 正在下载</string>
 <string name="msg_running_detail">点击了解详情</string>
 <string name="msg_calculating_hash">计算哈希</string>
 <string name="msg_wait">请稍后…</string>
@@ -294,11 +294,8 @@
 <string name="charset_most_special_characters">特殊字符</string>
 <string name="toast_no_player">未安装播放此文件的应用</string>
 <!-- About -->
-<string name="title_activity_about_new">关于 PipePipe</string>
+<string name="title_activity_about_new">关于 HyMusic</string>
 <string name="tab_about">关于</string>
-<string name="app_description_new">一个自由浏览 YouTube、NicoNico 和 BiliBili 的 FLOSS Android 应用程序</string>
-<string name="contribution_title">贡献</string>
-<string name="contribution_encouragement">您是否有想法；翻译、更改设计、代码清理或繁重的代码更改——我们随时欢迎您提供帮助。做得越多越好！</string>
 <!-- History -->
 <string name="title_activity_history">历史</string>
 <string name="action_history">历史</string>
@@ -483,8 +480,8 @@
 <string name="low_quality_smaller">低质量（更小）</string>
 <string name="dont_show">不显示</string>
 <!-- App update notification -->
-<string name="app_update_unavailable_toast">您在使用的 PipePipe 是最新版</string>
-<string name="app_update_notification_content_title_new">PipePipe 有新更新！</string>
+<string name="app_update_unavailable_toast">您在使用的 HyMusic 是最新版</string>
+<string name="app_update_notification_content_title_new">HyMusic 有新更新！</string>
 <string name="app_update_notification_content_text">点击下载</string>
 <string name="missions_header_finished">完成</string>
 <string name="missions_header_pending">待办</string>
@@ -520,7 +517,7 @@
 <string name="error_http_unsupported_range">服务器不接受多线程下载，使用单线程重试</string>
 <string name="error_http_not_found">未找到</string>
 <string name="error_postprocessing_failed">后期处理失败</string>
-<string name="error_postprocessing_stopped_new">PipePipe 处理文件时被关闭</string>
+<string name="error_postprocessing_stopped_new">HyMusic 处理文件时被关闭</string>
 <string name="error_insufficient_storage">设备上无剩余空间</string>
 <string name="error_progress_lost">进度丢失，因为文件被删除</string>
 <string name="error_timeout">连接超时</string>
@@ -580,7 +577,7 @@
 <string name="feed_update_threshold_option_always_update">总是更新</string>
 <string name="feed_load_error">加载推送出错</string>
 <string name="feed_load_error_account_info">无法加载“%s”的推送</string>
-<string name="feed_load_error_terminated_new">作者的帐户已被终止。\nPipePipe 以后将无法加载此推送。\n您要取消订阅此频道吗？</string>
+<string name="feed_load_error_terminated_new">作者的帐户已被终止。\nHyMusic 以后将无法加载此推送。\n您要取消订阅此频道吗？</string>
 <string name="feed_load_error_fast_unknown">快速推送模式不提供更多信息。</string>
 <string name="feed_use_dedicated_fetch_method_title">为 YouTube 启用 RSS feed</string>
 <string name="feed_use_dedicated_fetch_method_summary">通过 RSS feed 返回频道近期的视频、直播和短视频，速度更快</string>
@@ -588,7 +585,7 @@
 <string name="feed_use_dedicated_fetch_method_disable_button">关闭快速模式</string>
 <string name="feed_use_dedicated_fetch_method_help_text_new">您是否认为推送加载太慢\？如果是这样，请尝试启用快速加载（您可以在设置中更改或点击下方按钮）。
         \n
-        \nPipePipe 提供两种推送加载策略：
+        \nHyMusic 提供两种推送加载策略：
         \n• 获取整个订阅频道，速度缓慢但完整。
         \n• 使用专用服务端点，速度很快但通常不完整。
         \n
@@ -598,7 +595,7 @@
         \n
         \n所以选择归结为您喜欢什么：速度或精确信息。</string>
 <string name="feed_toggle_show_played_items">显示已观看项目</string>
-<string name="content_not_supported_new">PipePipe 尚未支持此内容。\n\n希望在未来的版本中支持。</string>
+<string name="content_not_supported_new">HyMusic 尚未支持此内容。\n\n希望在未来的版本中支持。</string>
 <string name="detail_sub_channel_thumbnail_view_description">频道头像缩略图</string>
 <string name="channel_created_by">由 %s 创建</string>
 <string name="video_detail_by">由 %s 制作</string>
@@ -613,11 +610,11 @@
 <string name="no_appropriate_file_manager_message_android_10">未找到适合此操作的文件管理器。
         \n请安装兼容存储访问框架的文件管理器</string>
 <string name="georestricted_content">此内容在您所在的国家不可用。</string>
-<string name="youtube_music_premium_content_new">该视频仅供 YouTube Music Premium 会员观看，因此无法通过 PipePipe 进行流式传输或下载。</string>
+<string name="youtube_music_premium_content_new">该视频仅供 YouTube Music Premium 会员观看，因此无法通过 HyMusic 进行流式传输或下载。</string>
 <string name="live_not_started">直播尚未开始。</string>
 <string name="account_terminated">账户已失效</string>
 <string name="service_provides_reason">%s 提供此原因：</string>
-<string name="paid_content_new">此内容仅供付费用户使用，因此无法通过 PipePipe 进行流式传输或下载。</string>
+<string name="paid_content_new">此内容仅供付费用户使用，因此无法通过 HyMusic 进行流式传输或下载。</string>
 <string name="featured">精选</string>
 <string name="radio">电台</string>
 <string name="auto_device_theme_title">自动（设备主题）</string>
@@ -748,7 +745,6 @@
 <string name="settings_category_sponsor_block_category_preview_summary">快速回顾以前的剧集，或者当前视频中即将发生的预告。适用于编辑的剪辑，不适用于口头总结。</string>
 <string name="settings_category_sponsor_block_category_filler_summary">这是为了填充或幽默而添加的与主要内容理解无关的旁支场景。</string>
 <string name="invalid_color_toast">无效颜色</string>
-<string name="donation_title">捐赠</string>
 <string name="import_soundcloud_instructions">通过输入URL或您的ID导入SoundCloud个人资料：\n\n1. 在网页浏览器中启用“桌面模式”（该站点不支持移动设备）\n2. 转到此URL：%1$s\n3. 被要求时登录\n4. 复制您被重定向到的个人资料URL。</string>
 <string name="sponsor_block">SponsorBlock</string>
 <string name="sponsor_block_home_page_title">查看网站</string>
@@ -796,20 +792,15 @@
 <string name="dont_auto_queue_long_description">只自动入队不超过6分钟的视频</string>
 <string name="enable_notification_text">请启用此应用程序的通知,以确保其正常运行。我们只会在必要时提醒你。</string>
 <string name="enable_notification_title">打开通知</string>
-<string name="sponsor_promote">成为支持者</string>
 <string name="random_play_order_title">随机顺序</string>
 <string name="random_play_order_summary">在后台播放时自动随机播放您的本地播放列表</string>
-<string name="update_log">### 新功能\n\n- 显著提升了订阅更新速度并降低了内存占用\n- 新增评论排序功能\n- 新增对 YouTube 稳定音量的支持（可在高级设置中启用）\n- 下载的文件现在会嵌入视频标题、上传者和缩略图\n- 新增将 SponsorBlock 片段作为章节嵌入下载文件的支持\n\n### 错误修复\n\n- 修复了在某些情况下所有 YouTube 视频都无法播放的问题\n- 修复了下载 YouTube 视频时有时会选错音轨的问题\n- 修复了在某些情况下播放器页面 UI 显示异常的问题\n- 修复了在某些情况下播放器中音视频不同步的问题\n- 修复了接收通知后后台播放音量无法恢复的问题\n- 修复了直播期间长按快进可能导致播放速度异常的问题\n- 修复了在某些情况下 YouTube 视频画质降至最低且无法切换的问题\n- 修复了频道分组图标有时会意外更改的问题\n- 修复了 NicoNico 缩略图显示异常的问题\n- 修复了在特定条件下出现的若干崩溃问题\n\n### 行为变更\n\n- 改进了错误提示的显示和措辞\n- 改进了竖屏视频的缩略图显示\n- 回复的父评论默认折叠\n- 移除了已不可用的 BiliBili SponsorBlock</string>
 <string name="speeding_playback_title">长按以加快播放</string>
-<string name="view_on_github">在GitHub上查看</string>
-<string name="donation_dialog_title">支持该项目</string>
-<string name="donation_dialog_message">感谢您使用 PipePipe！如果您觉得它有用，请考虑在 Ko-Fi 上成为支持者。您的支持对我很重要，并帮助我添加更多令人兴奋的新功能。每一点都很重要！😇</string>
 <string name="fullscreen_gesture_control_summary">使用手势进入/退出全屏</string>
 <string name="fullscreen_gesture_control_title">全屏手势控制</string>
-<string name="require_audio_focus_summary">确保只有 PipePipe 正在播放音频</string>
+<string name="require_audio_focus_summary">确保只有 HyMusic 正在播放音频</string>
 <string name="require_audio_focus_title">需要音频焦点</string>
 <string name="decoder_init_failure">解码器初始化失败</string>
-<string name="unable_to_decode_summary">您的设备缺乏所需的硬件解码器，因此无法在PipePipe中播放此视频。\n请下载并在VLC中播放。</string>
+<string name="unable_to_decode_summary">您的设备缺乏所需的硬件解码器，因此无法在HyMusic中播放此视频。\n请下载并在VLC中播放。</string>
 <string name="settings_category_gestures_summary">手势设置</string>
 <string name="settings_category_bullet_comments_summary">弹幕设置</string>
 <string name="settings_category_backup_title">备份</string>
@@ -825,19 +816,9 @@
 <string name="filter_field_summary">将过滤器应用于</string>
 <string name="channel_videos">频道视频</string>
 <string name="success">成功</string>
-<string name="settings_category_proxy_title">代理（支持者）</string>
-<string name="proxy_token_title">令牌</string>
-<string name="proxy_token_summary">在此粘贴您的令牌。您可以通过 Ko-fi 捐赠获得令牌。</string>
-<string name="enable_proxy_title">启用代理</string>
-<string name="enable_proxy_summary">绕过 YouTube IP 封锁和年龄限制，无需登录</string>
-<string name="check_token_validity">检查令牌有效性</string>
-<string name="valid_until">有效期至</string>
-<string name="token_expired">令牌已过期</string>
-<string name="subscription_kofi_title">在 Ko-fi 上成为支持者</string>
 <string name="show_stream_details">显示流详情</string>
 <string name="show_prerelease_description">预发布版本更新较快，但可能包含一些错误</string>
 <string name="show_prerelease_title">显示预发行版本</string>
-<string name="temp">我们已经找到一种稳定的方法来解密 YouTube 针对已登录用户的新加密，因此已重新开放 YouTube 的登录功能。如有需要，请通过 设置 &gt; 账户 &gt; YouTube 重新登录。</string>
 <string name="show_dislike_title">显示不喜欢的计数</string>
 <string name="sponsor_block_category_highlight">亮点</string>
 <string name="sponsor_block_category_self_promo">无偿/自我推广</string>
@@ -908,7 +889,6 @@
 <string name="failed_streams">失败的流</string>
 <string name="auto_ellipsize_summary">自动缩短过长的标题和评论</string>
 <string name="auto_ellipsize_title">自动省略</string>
-<string name="announcement">公告</string>
 <string name="remove_from_group">从频道组中移除</string>
 <string name="channel_removed_from_group">已从频道组中移除</string>
 <string name="max_bullet_comments_rows_top_summary">顶部弹幕最大行数</string>
@@ -1035,7 +1015,7 @@
 <string name="import_soundcloud_subscriptions_title">从 SoundCloud 导入</string>
 <string name="import_soundcloud_subscriptions_summary">从 SoundCloud 个人资料导入订阅</string>
 <string name="clear_subscriptions_title">清除订阅</string>
-<string name="clear_subscriptions_summary">从 PipePipe 中移除所有订阅频道</string>
+<string name="clear_subscriptions_summary">从 HyMusic 中移除所有订阅频道</string>
 <string name="clear_subscriptions_confirmation">清除所有订阅？此操作无法撤销。</string>
 <string name="subscriptions_cleared">订阅已清除</string>
 <string name="fetch_subscription_details_title">获取频道详情？</string>
@@ -1211,7 +1191,7 @@
 <string name="plugin_installing">正在安装 %s…</string>
 <string name="plugin_install_failed">无法安装 %1$s：%2$s</string>
 <string name="plugin_repository_failed">无法加载 %1$s：%2$s</string>
-<string name="plugin_restart_required">重启 PipePipe 以应用插件更改</string>
+<string name="plugin_restart_required">重启 HyMusic 以应用插件更改</string>
 <string name="plugin_restart">重启</string>
 <string name="plugin_status_loaded">版本 %s</string>
 <string name="plugin_status_pending">版本 %s，重启后生效</string>
@@ -1262,7 +1242,7 @@
 <string name="reset_settings_confirmation">所有设置将恢复为默认值，应用将重新启动。是否继续？</string>
 <string name="invalid_settings_file">不是有效的设置文件</string>
 <string name="logout_keep_webview_session_title">退出登录时保留网页会话</string>
-<string name="logout_keep_webview_session_summary">退出登录只在 PipePipe 中移除账户，保留网站的登录会话，便于快速重新登录</string>
+<string name="logout_keep_webview_session_summary">退出登录只在 HyMusic 中移除账户，保留网站的登录会话，便于快速重新登录</string>
 <string name="login_expired_toast">%1$s 登录已过期，已退出登录</string>
 <string name="missing_plugin_title">需要插件</string>
 <string name="missing_plugin_message">您的一些数据属于现在由插件提供的服务，这些插件未安装或未加载：</string>

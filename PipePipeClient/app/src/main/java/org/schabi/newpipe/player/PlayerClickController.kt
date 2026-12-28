@@ -6,7 +6,6 @@ import android.util.Log
 import android.view.View
 import android.widget.ImageButton
 import androidx.appcompat.app.AppCompatActivity
-import org.schabi.newpipe.cast.CastDialogs
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.fragment.app.FragmentManager
 import androidx.preference.PreferenceManager
@@ -74,7 +73,6 @@ class PlayerClickController(private val player: Player) :
         binding.lockButton.setOnClickListener(this)
         binding.unlockButton.setOnClickListener(this)
         binding.switchCommentsVisibility.setOnClickListener(this)
-        binding.castPipePipe.setOnClickListener(this)
         binding.playerCloseButton.setOnClickListener(this)
         binding.switchMute.setOnClickListener(this)
         binding.sleepTimer.setOnClickListener(this)
@@ -111,12 +109,6 @@ class PlayerClickController(private val player: Player) :
             )
         } else if (v.id == binding.switchCommentsVisibility.id) {
             player.bulletCommentsController.toggleVisibility()
-        } else if (v.id == binding.castPipePipe.id) {
-            val item = player.currentItem
-            val activity = player.parentActivity
-            if (item != null && activity != null) {
-                CastDialogs.showPicker(activity, item.serviceId, item.url, player.currentPosition)
-            }
         } else if (v.id == binding.sleepTimer.id) {
             onSleepTimerClicked()
         } else if (v.id == binding.fullScreenButton.id) {

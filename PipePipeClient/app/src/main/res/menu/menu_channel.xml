@@ -34,9 +34,4 @@
         android:title="@string/settings"
         app:showAsAction="never" />
 
-    <item
-        android:id="@+id/menu_item_openInBrowser"
-        android:orderInCategory="5"
-        android:title="@string/open_in_browser"
-        app:showAsAction="never" />
 </menu>

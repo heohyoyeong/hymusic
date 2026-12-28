@@ -128,6 +128,65 @@ public class HyMusicTest {
                 intent.getIntExtra(SettingsActivity.EXTRA_ACCOUNT_SERVICE_ID, -1));
     }
 
+    @Test public void emptyLibraryShowsImportInsteadOfIdlePlayer() {
+        player.list.clear();
+        player.index = -1;
+        player.revision++;
+        main.render();
+        assertEquals(View.GONE, main.panel.getVisibility());
+        assertNotNull(find(main.getWindow().getDecorView(), "+ 가져오기"));
+        assertNotNull(find(main.getWindow().getDecorView(), "영상"));
+    }
+
+    @Test public void localVideoControlOnlyAppearsForVideo() {
+        player.index = 0;
+        player.list.get(0).title = "Local.mp3";
+        main.render();
+        assertEquals(View.GONE, main.mode.getVisibility());
+        player.list.get(0).title = "Local.MP4";
+        main.render();
+        assertEquals(View.VISIBLE, main.mode.getVisibility());
+        assertTrue(main.mode.performClick());
+        assertEquals(View.VISIBLE, main.video.getVisibility());
+        player.list.get(0).title = "Local.m4a";
+        main.render();
+        assertEquals(View.GONE, main.mode.getVisibility());
+        assertEquals(View.GONE, main.video.getVisibility());
+    }
+
+    @Test public void videoDrawerHasOnlyFiveDestinations() {
+        android.widget.PopupMenu nav = new android.widget.PopupMenu(main, main.root);
+        nav.inflate(org.schabi.newpipe.R.menu.drawer_items);
+        int[] ids = {org.schabi.newpipe.R.id.hy_downloads, org.schabi.newpipe.R.id.hy_bookmarks,
+                org.schabi.newpipe.R.id.hy_subscriptions, org.schabi.newpipe.R.id.hy_history,
+                org.schabi.newpipe.R.id.hy_settings};
+        assertEquals(ids.length, nav.getMenu().size());
+        for (int i = 0; i < ids.length; i++) {
+            assertEquals(ids[i], nav.getMenu().getItem(i).getItemId());
+        }
+    }
+
+    @Test public void defaultHomeIsCompactAndCustomTabsArePreserved() throws Exception {
+        var tabs = org.schabi.newpipe.settings.tabs.TabsJsonHelper.getTabsFromJson(null);
+        assertEquals(1, tabs.size());
+        var custom = new java.util.ArrayList<>(tabs);
+        custom.add(org.schabi.newpipe.settings.tabs.Tab.Type.BOOKMARKS.getTab());
+        String serialized = org.schabi.newpipe.settings.tabs.TabsJsonHelper.getJsonToSave(custom);
+        assertEquals(2, org.schabi.newpipe.settings.tabs.TabsJsonHelper.getTabsFromJson(serialized).size());
+    }
+
+    @Test public void localLicenseIsAvailableWithoutPromotion() throws Exception {
+        var res = main.getResources();
+        try (var stream = res.openRawResource(org.schabi.newpipe.R.raw.hy_gpl)) {
+            assertTrue(new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    .contains("GNU GENERAL PUBLIC LICENSE"));
+        }
+        for (String name : new String[]{"donation_title", "donation_url", "sponsor_promote",
+                "subscription_kofi_title", "donation_dialog_message", "proxy_token_summary"}) {
+            assertEquals(0, res.getIdentifier(name, "string", main.getPackageName()));
+        }
+    }
+
     @Test public void shuffleVisitsEveryItemOnce() {
         Order order = new Order();
         for (int size = 0; size <= 100; size++) {

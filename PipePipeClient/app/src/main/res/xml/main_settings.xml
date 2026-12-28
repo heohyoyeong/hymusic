@@ -2,18 +2,13 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:key="general_preferences"
-    android:title="@string/settings">
+    android:title="@string/settings"
+    app:initialExpandedChildrenCount="6">
 
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.VideoAudioSettingsFragment"
         android:icon="@drawable/ic_headset"
         android:title="@string/settings_category_player_title"
-        app:iconSpaceReserved="false" />
-
-    <PreferenceScreen
-        android:fragment="org.schabi.newpipe.settings.GestureSettingsFragment"
-        android:icon="@drawable/ic_button_pointer"
-        android:title="@string/settings_category_gestures_summary"
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
@@ -23,9 +18,9 @@
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
-        android:fragment="org.schabi.newpipe.settings.AppearanceSettingsFragment"
-        android:icon="@drawable/ic_palette"
-        android:title="@string/settings_category_appearance_title"
+        android:fragment="org.schabi.newpipe.settings.AccountSettingsFragment"
+        android:icon="@drawable/ic_account"
+        android:title="@string/account"
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
@@ -35,16 +30,34 @@
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
+        android:fragment="org.schabi.newpipe.settings.AppearanceSettingsFragment"
+        android:icon="@drawable/ic_palette"
+        android:title="@string/settings_category_appearance_title"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="hy_about"
+        android:icon="@drawable/ic_info_outline"
+        android:title="@string/hy_licenses"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.settings.GestureSettingsFragment"
+        android:icon="@drawable/ic_button_pointer"
+        android:title="@string/settings_category_gestures_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.ContentSettingsFragment"
         android:icon="@drawable/ic_language"
         android:title="@string/content"
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.AccountSettingsFragment"
-            android:icon="@drawable/ic_account"
-            android:title="@string/account"
-            app:iconSpaceReserved="false" />
+        android:fragment="org.schabi.newpipe.settings.FilterSettingsFragment"
+        android:icon="@drawable/ic_blocking"
+        android:title="@string/settings_category_filter_title"
+        app:iconSpaceReserved="false" />
 
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.NotificationsSettingsFragment"
@@ -52,19 +65,11 @@
         android:title="@string/settings_category_feed_title"
         app:iconSpaceReserved="false" />
 
-    <!-- Updates are managed through HyMusic releases. -->
-
     <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.BackupSettingsFragment"
-            android:icon="@drawable/ic_content_save"
-            android:title="@string/settings_category_backup_title"
-            app:iconSpaceReserved="false" />
-
-    <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.FilterSettingsFragment"
-            android:icon="@drawable/ic_blocking"
-            android:title="@string/settings_category_filter_title"
-            app:iconSpaceReserved="false" />
+        android:fragment="org.schabi.newpipe.settings.BackupSettingsFragment"
+        android:icon="@drawable/ic_content_save"
+        android:title="@string/settings_category_backup_title"
+        app:iconSpaceReserved="false" />
 
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.SponsorBlockSettingsFragment"
@@ -72,24 +77,11 @@
         android:title="@string/sponsor_block"
         app:iconSpaceReserved="false" />
 
-<!--    <PreferenceScreen-->
-<!--            android:fragment="org.schabi.newpipe.settings.ProxySettingsFragment"-->
-<!--            android:icon="@drawable/ic_proxy"-->
-<!--            android:title="@string/settings_category_proxy_title"-->
-<!--            app:iconSpaceReserved="false" />-->
-
     <PreferenceScreen
-        android:fragment="org.schabi.newpipe.settings.PluginSettingsFragment"
-        android:icon="@drawable/ic_extension"
-        android:key="@string/plugins_settings_key"
-        android:title="@string/plugins"
+        android:fragment="org.schabi.newpipe.settings.AdvancedSettingsFragment"
+        android:icon="@drawable/ic_advanced"
+        android:title="@string/settings_category_advanced_title"
         app:iconSpaceReserved="false" />
-
-    <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.AdvancedSettingsFragment"
-            android:icon="@drawable/ic_advanced"
-            android:title="@string/settings_category_advanced_title"
-            app:iconSpaceReserved="false" />
 
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.DebugSettingsFragment"
