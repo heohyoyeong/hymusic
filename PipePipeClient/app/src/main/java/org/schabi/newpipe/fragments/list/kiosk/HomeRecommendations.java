@@ -11,12 +11,14 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.exceptions.ParsingException;
+import org.schabi.newpipe.extractor.feed.FeedInfo;
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler;
 import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -62,6 +64,10 @@ public final class HomeRecommendations {
     }
 
     static List<String> topics(final List<String> recent) {
+        return topics(recent, MAX_TOPICS);
+    }
+
+    private static List<String> topics(final List<String> recent, final int limit) {
         final List<String> terms = new ArrayList<>();
         final Set<String> keys = new HashSet<>();
         for (final String raw : recent) {
@@ -70,20 +76,39 @@ public final class HomeRecommendations {
             if (term.isEmpty() || term.length() > 120 || LINK.matcher(term).find()
                     || term.contains("@") || !keys.add(term.toLowerCase(Locale.ROOT))) continue;
             terms.add(term);
-            if (terms.size() == MAX_TOPICS) break;
+            if (terms.size() == limit) break;
         }
         return terms;
     }
 
-    static Flowable<List<String>> observe(final Context context, final int serviceId) {
+    private static boolean useViews(final Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean(context.getString(R.string.enable_watch_history_key), true);
+    }
+
+    // Snapshot on return to Home or refresh. Do not reorder a scrolling list on every playback tick.
+    static Flowable<PersonalizedFeed.History> observe(final Context context, final int serviceId) {
         if (!enabled(context) || serviceId != ServiceList.YouTube.getServiceId()) {
-            return Flowable.just(Collections.emptyList());
+            return Flowable.just(PersonalizedFeed.History.EMPTY);
         }
         return Flowable.defer(() -> NewPipeDatabase.getInstance(context).searchHistoryDAO()
                 .recentTerms(serviceId, 30))
-                .map(HomeRecommendations::topics)
+                .observeOn(Schedulers.io())
+                .map(recent -> {
+                    final List<String> terms = topics(recent, 30);
+                    if (terms.isEmpty() || !enabled(context)) return PersonalizedFeed.History.EMPTY;
+                    final List<PersonalizedFeed.View> views = new ArrayList<>();
+                    if (useViews(context)) {
+                        final LocalDate today = LocalDate.now();
+                        for (final var entry : NewPipeDatabase.getInstance(context)
+                                .streamHistoryDAO().recentStats(serviceId, 200)) {
+                            views.add(PersonalizedFeed.View.from(entry, today));
+                        }
+                    }
+                    return new PersonalizedFeed.History(terms, views);
+                })
                 .distinctUntilChanged()
-                .onErrorReturnItem(Collections.emptyList())
+                .onErrorReturnItem(PersonalizedFeed.History.EMPTY)
                 .subscribeOn(Schedulers.io());
     }
 
@@ -99,7 +124,7 @@ public final class HomeRecommendations {
     private static synchronized void save(final String term, final List<StreamInfoItem> videos) {
         PREVIEWS.remove(term);
         PREVIEWS.put(term, new Preview(videos));
-        while (PREVIEWS.size() > MAX_TOPICS) {
+        while (PREVIEWS.size() > MAX_TOPICS + 1) {
             PREVIEWS.remove(PREVIEWS.keySet().iterator().next());
         }
     }
@@ -132,7 +157,7 @@ public final class HomeRecommendations {
         return result;
     }
 
-    private static String key(final String url) {
+    static String key(final String url) {
         final var match = VIDEO_ID.matcher(url);
         return match.find() ? match.group(1) : url;
     }
@@ -182,22 +207,26 @@ public final class HomeRecommendations {
     // Keep successful pages even if another term fails or stalls. Restore topic order after I/O.
     static Single<List<StreamInfoItem>> collect(final List<String> terms, final List<String> watched,
                                                final int rotation, final Source source) {
+        return fetch(terms, source, 9).map(found -> {
+            final List<List<StreamInfoItem>> ordered = new ArrayList<>();
+            for (final String term : terms) {
+                final List<StreamInfoItem> page = found.get(term);
+                if (page != null && !page.isEmpty()) ordered.add(page);
+            }
+            return mix(ordered, watched, rotation);
+        });
+    }
+
+    private static Single<Map<String, List<StreamInfoItem>>> fetch(
+            final List<String> terms, final Source source, final int seconds) {
         return Flowable.fromIterable(terms)
                 .flatMapSingle(term -> Single.defer(() -> source.get(term))
                         .subscribeOn(Schedulers.io())
                         .timeout(6, TimeUnit.SECONDS)
                         .onErrorReturnItem(Collections.emptyList())
                         .map(items -> new java.util.AbstractMap.SimpleEntry<>(term, items)), false, 2)
-                .take(9, TimeUnit.SECONDS)
-                .toMap(Map.Entry::getKey, Map.Entry::getValue)
-                .map(found -> {
-                    final List<List<StreamInfoItem>> ordered = new ArrayList<>();
-                    for (final String term : terms) {
-                        final List<StreamInfoItem> page = found.get(term);
-                        if (page != null && !page.isEmpty()) ordered.add(page);
-                    }
-                    return mix(ordered, watched, rotation);
-                });
+                .take(seconds, TimeUnit.SECONDS)
+                .toMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
     // PipePipe requires an actual content filter. Its factory mutates the selected filters,
@@ -215,23 +244,66 @@ public final class HomeRecommendations {
         throw new ParsingException("Missing YouTube video filter");
     }
 
+    private static Single<List<StreamInfoItem>> request(final Context context, final String key) {
+        if (!enabled(context)) return Single.just(Collections.emptyList());
+        if (key.startsWith(PersonalizedFeed.CHANNEL)) {
+            if (!useViews(context)) return Single.just(Collections.emptyList());
+            final String url = "https://www.youtube.com/channel/"
+                    + key.substring(PersonalizedFeed.CHANNEL.length());
+            return Single.fromCallable(() -> FeedInfo.getInfo(ServiceList.YouTube, url))
+                    .map(info -> videoItems(info.getRelatedItems()));
+        }
+        return Single.fromCallable(() -> SearchInfo.getInfo(ServiceList.YouTube, videoQuery(key)))
+                .map(info -> videoItems(info.getRelatedItems()));
+    }
+
     static Single<List<StreamInfoItem>> load(final Context context, final int serviceId,
-                                            final List<String> terms, final boolean refresh,
-                                            final int rotation) {
+                                            final PersonalizedFeed.History snapshot,
+                                            final boolean refresh, final int rotation) {
         return Single.defer(() -> {
-            if (serviceId != ServiceList.YouTube.getServiceId() || !enabled(context) || terms.isEmpty()) {
-                return Single.just(Collections.emptyList());
+            if (serviceId != ServiceList.YouTube.getServiceId() || !enabled(context)
+                    || snapshot.terms().isEmpty()) return Single.just(Collections.emptyList());
+            final boolean watch = useViews(context);
+            final PersonalizedFeed.History history = watch ? snapshot
+                    : new PersonalizedFeed.History(snapshot.terms(), Collections.emptyList());
+            final PersonalizedFeed plan = new PersonalizedFeed(history, rotation);
+            retain(plan.requests);
+            final Source source = key -> request(context, key);
+            if (!plan.hasSignals()) {
+                final List<String> watched = new ArrayList<>();
+                for (final var view : history.views()) watched.add(view.url());
+                return loadPages(plan.requests, watched, refresh, rotation, source);
             }
-            final List<String> watched = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(context.getString(R.string.enable_watch_history_key), true)
-                    ? NewPipeDatabase.getInstance(context).streamHistoryDAO()
-                        .recentWatchedUrls(serviceId, 200) : Collections.emptyList();
-            return loadPages(terms, watched, refresh, rotation, term -> {
-                if (!enabled(context)) return Single.just(Collections.emptyList());
-                return Single.fromCallable(() -> SearchInfo.getInfo(ServiceList.YouTube,
-                                videoQuery(term)))
-                        .map(info -> videoItems(info.getRelatedItems()));
-            });
+            return personalized(plan, refresh, rotation, source)
+                    .map(items -> enabled(context) && useViews(context)
+                            ? items : Collections.emptyList());
+        });
+    }
+
+    static Single<List<StreamInfoItem>> personalized(final PersonalizedFeed plan,
+                                                     final boolean refresh, final int rotation,
+                                                     final Source source) {
+        final Map<String, List<StreamInfoItem>> available = new LinkedHashMap<>();
+        final List<String> missing = new ArrayList<>();
+        for (final String key : plan.requests) {
+            final List<StreamInfoItem> page = cached(key);
+            if (!page.isEmpty()) available.put(key, page);
+            if (refresh || page.isEmpty()) missing.add(key);
+        }
+        final List<StreamInfoItem> ready = plan.rank(available, rotation);
+        if (!refresh && !ready.isEmpty() && missing.isEmpty()) return Single.just(ready);
+        if (ready.isEmpty() && missing.isEmpty()) missing.addAll(plan.requests);
+        // One slow channel should not hold up a warm home page.
+        final int deadline = !refresh && !ready.isEmpty() ? 2 : 9;
+        return fetch(missing, source, deadline).map(pages -> {
+            for (final var page : pages.entrySet()) {
+                if (!page.getValue().isEmpty()) {
+                    save(page.getKey(), page.getValue());
+                    available.put(page.getKey(), page.getValue());
+                }
+            }
+            final List<StreamInfoItem> result = plan.rank(available, rotation);
+            return result.isEmpty() ? ready : result;
         });
     }
 

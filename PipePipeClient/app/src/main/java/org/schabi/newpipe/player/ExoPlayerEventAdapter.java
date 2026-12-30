@@ -48,6 +48,15 @@ final class ExoPlayerEventAdapter implements com.google.android.exoplayer2.Playe
     }
 
     @Override
+    public void onIsPlayingChanged(final boolean isPlaying) {
+        if (isPlaying) {
+            player.getHistoryController().sampleWatchTime();
+        } else {
+            player.getHistoryController().stopWatchTime();
+        }
+    }
+
+    @Override
     public void onIsLoadingChanged(final boolean isLoading) {
         player.onIsLoadingChanged(isLoading);
     }
@@ -76,6 +85,7 @@ final class ExoPlayerEventAdapter implements com.google.android.exoplayer2.Playe
     public void onPositionDiscontinuity(@NonNull final PositionInfo oldPosition,
                                         @NonNull final PositionInfo newPosition,
                                         final int discontinuityReason) {
+        player.getHistoryController().stopWatchTime();
         player.onPositionDiscontinuity(oldPosition, newPosition, discontinuityReason);
     }
 

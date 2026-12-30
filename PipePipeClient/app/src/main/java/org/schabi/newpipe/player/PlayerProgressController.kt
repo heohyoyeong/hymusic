@@ -53,6 +53,7 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
 
     fun stopProgressLoop() {
         progressUpdateDisposable.set(null)
+        player.historyController.stopWatchTime()
     }
 
     fun isProgressLoopRunning(): Boolean = progressUpdateDisposable.get() != null
@@ -76,6 +77,7 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
         }
 
         val exoPlayer = player.simpleExoPlayer
+        player.historyController.sampleWatchTime()
         val currentItem = player.currentItem
 
         // Use duration of currentItem for non-live streams,

@@ -27,6 +27,23 @@ import static org.schabi.newpipe.database.stream.model.StreamStateEntity.STREAM_
 
 @Dao
 public abstract class StreamHistoryDAO implements HistoryDAO<StreamHistoryEntity> {
+    @Query("SELECT s.*, h.stream_id, MAX(h.access_date) AS latestAccess,"
+            + " SUM(h.repeat_count) AS watchCount, SUM(h.hy_watched_ms) AS watchedMillis,"
+            + " COALESCE(st.progress_time, 0) AS progress_time"
+            + " FROM streams s JOIN stream_history h ON s.uid = h.stream_id"
+            + " LEFT JOIN stream_state st ON s.uid = st.stream_id"
+            + " WHERE s.service_id = :serviceId GROUP BY s.uid"
+            + " ORDER BY latestAccess DESC, s.uid DESC LIMIT :limit")
+    public abstract List<StreamStatisticsEntry> recentStats(int serviceId, int limit);
+
+    // Update only an existing view. A late playback tick must never recreate cleared history.
+    @Query("UPDATE stream_history SET hy_watched_ms = hy_watched_ms + :elapsed"
+            + " WHERE :elapsed > 0 AND stream_id = (SELECT uid FROM streams"
+            + " WHERE service_id = :serviceId AND url = :url)"
+            + " AND access_date = (SELECT MAX(h.access_date) FROM stream_history h"
+            + " WHERE h.stream_id = stream_history.stream_id)")
+    public abstract int addWatchedMillis(int serviceId, String url, long elapsed);
+
     @Query("SELECT s.url FROM streams s INNER JOIN stream_history h ON s.uid = h.stream_id"
             + " WHERE s.service_id = :serviceId GROUP BY s.uid"
             + " ORDER BY MAX(h.access_date) DESC LIMIT :limit")
@@ -83,6 +100,7 @@ public abstract class StreamHistoryDAO implements HistoryDAO<StreamHistoryEntity
             + " INNER JOIN "
             + "(SELECT " + JOIN_STREAM_ID + ", "
             + "  MAX(" + STREAM_ACCESS_DATE + ") AS " + STREAM_LATEST_DATE + ", "
+            + "  SUM(hy_watched_ms) AS watchedMillis, "
             + "  SUM(" + STREAM_REPEAT_COUNT + ") AS " + STREAM_WATCH_COUNT
             + " FROM " + STREAM_HISTORY_TABLE + " GROUP BY " + JOIN_STREAM_ID + ")"
 
@@ -102,6 +120,7 @@ public abstract class StreamHistoryDAO implements HistoryDAO<StreamHistoryEntity
             + " INNER JOIN "
             + "(SELECT " + JOIN_STREAM_ID + ", "
             + "  MAX(" + STREAM_ACCESS_DATE + ") AS " + STREAM_LATEST_DATE + ", "
+            + "  SUM(hy_watched_ms) AS watchedMillis, "
             + "  SUM(" + STREAM_REPEAT_COUNT + ") AS " + STREAM_WATCH_COUNT
             + " FROM " + STREAM_HISTORY_TABLE
             + " WHERE " + STREAM_ACCESS_DATE + " >= :startMillis AND "

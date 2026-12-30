@@ -25,7 +25,7 @@ import io.reactivex.rxjava3.disposables.Disposable;
 public class DefaultKioskFragment extends KioskFragment {
 
     private Disposable historyObserver;
-    private List<String> topics;
+    private PersonalizedFeed.History history;
     private boolean rebind;
     private int rotation;
 
@@ -52,18 +52,18 @@ public class DefaultKioskFragment extends KioskFragment {
         super.onResume();
         if (serviceId != ServiceHelper.getSelectedServiceId(requireContext())) {
             updateSelectedDefaultKiosk();
-            topics = null;
+            history = null;
         }
         if (historyObserver != null) historyObserver.dispose();
         historyObserver = HomeRecommendations.observe(requireContext().getApplicationContext(), serviceId)
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(this::onTopics, ignored -> onTopics(Collections.emptyList()));
+                .subscribe(this::onTopics, ignored -> onTopics(PersonalizedFeed.History.EMPTY));
     }
 
-    private void onTopics(final List<String> latest) {
-        HomeRecommendations.retain(latest);
-        if (!latest.equals(topics)) {
-            topics = latest;
+    private void onTopics(final PersonalizedFeed.History latest) {
+        if (latest.terms().isEmpty()) HomeRecommendations.retain(Collections.emptyList());
+        if (!latest.equals(history)) {
+            history = latest;
             rotation = 0;
             currentNextPage = null;
             startLoading(false);
@@ -86,14 +86,18 @@ public class DefaultKioskFragment extends KioskFragment {
     public Single<ListInfo<StreamInfoItem>> loadResult(final boolean forceReload) {
         final Context context = requireContext().getApplicationContext();
         final Single<ListInfo<StreamInfoItem>> fallback = super.loadResult(forceReload);
-        if (serviceId != ServiceList.YouTube.getServiceId() || topics == null || topics.isEmpty()) {
+        if (serviceId != ServiceList.YouTube.getServiceId() || history == null
+                || history.terms().isEmpty()) {
             return fallback;
         }
         final int service = serviceId;
         final String homeUrl = url;
         final String title = getString(R.string.hy_home_title);
         if (forceReload) rotation = (rotation + 1) % 24;
-        return HomeRecommendations.load(context, service, topics, forceReload, rotation)
+        final int page = rotation;
+        final Single<PersonalizedFeed.History> current = forceReload
+                ? HomeRecommendations.observe(context, service).firstOrError() : Single.just(history);
+        return current.flatMap(data -> HomeRecommendations.load(context, service, data, forceReload, page))
                 .onErrorReturnItem(Collections.emptyList())
                 .flatMap(videos -> videos.isEmpty() || !HomeRecommendations.enabled(context)
                         ? fallback : Single.just(new RecommendedPage(service, homeUrl, title, videos)));

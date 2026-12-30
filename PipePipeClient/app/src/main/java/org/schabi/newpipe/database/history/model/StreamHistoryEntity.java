@@ -46,6 +46,17 @@ public class StreamHistoryEntity {
      * @param accessDate the last time the stream was accessed
      * @param repeatCount the total number of views this stream received
      */
+    @ColumnInfo(name = "hy_watched_ms", defaultValue = "0")
+    private long watchedMillis;
+
+    public long getWatchedMillis() {
+        return watchedMillis;
+    }
+
+    public void setWatchedMillis(final long value) {
+        watchedMillis = value;
+    }
+
     public StreamHistoryEntity(final long streamUid,
                                @NonNull final OffsetDateTime accessDate,
                                final long repeatCount) {

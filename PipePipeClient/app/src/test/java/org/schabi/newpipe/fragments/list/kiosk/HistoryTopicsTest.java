@@ -62,7 +62,8 @@ public class HistoryTopicsTest {
         preferences = PreferenceManager.getDefaultSharedPreferences(app);
         historyKey = app.getString(R.string.enable_search_history_key);
         recommendationsKey = app.getString(R.string.hy_recommendations_key);
-        preferences.edit().putBoolean(historyKey, true).remove(recommendationsKey).commit();
+        preferences.edit().putBoolean(historyKey, true).remove(recommendationsKey)
+                .putBoolean(app.getString(R.string.enable_watch_history_key), true).commit();
     }
 
     @After public void tearDown() {
@@ -191,11 +192,102 @@ public class HistoryTopicsTest {
         var video = new StreamInfoItem(YOUTUBE, "https://example.org/1", "섬", StreamType.VIDEO_STREAM);
         preferences.edit().putBoolean(recommendationsKey, false).commit();
         HomeRecommendations.remember(app, YOUTUBE, "섬", List.of(video));
-        HomeRecommendations.observe(app, YOUTUBE).test().assertResult(List.of());
-        HomeRecommendations.load(app, YOUTUBE, List.of("섬"), false, 0).test().assertResult(List.of());
+        HomeRecommendations.observe(app, YOUTUBE).test().assertResult(PersonalizedFeed.History.EMPTY);
+        HomeRecommendations.load(app, YOUTUBE,
+                new PersonalizedFeed.History(List.of("섬"), List.of()), false, 0)
+                .test().assertResult(List.of());
         preferences.edit().putBoolean(recommendationsKey, true).commit();
         HomeRecommendations.loadPages(List.of("섬"), List.of(), false, 0,
                 term -> Single.error(new IOException()))
                 .test().awaitDone(3, TimeUnit.SECONDS).assertResult(List.of());
+    }
+
+    private static final String CHANNEL = "UC" + "X".repeat(22);
+    private static final String CHANNEL_URL = "https://www.youtube.com/channel/" + CHANNEL;
+
+    private static PersonalizedFeed.History snapshot() {
+        return new PersonalizedFeed.History(List.of("서울"),
+                List.of(new PersonalizedFeed.View("https://example.org/0", "동네 산책",
+                        CHANNEL_URL, 90, 3, 180, 0, 0)));
+    }
+
+    @Test public void cachedSearchCanBeCombinedWithActualFeedParserAndNoMediaRequests() {
+        var local = new StreamInfoItem(YOUTUBE, "https://example.org/1", "한강", StreamType.VIDEO_STREAM);
+        HomeRecommendations.remember(app, YOUTUBE, "서울", List.of(local));
+        String url = "https://www.youtube.com/watch?v=Z1234567890";
+        String author = "<author><name>City</name><uri>" + CHANNEL_URL + "</uri></author>";
+        String xml = "<feed>" + author + "<entry>" + author
+                + "<yt:channelId>" + CHANNEL + "</yt:channelId>"
+                + "<title>산책</title><link href='" + url + "'/>"
+                + "<published>2025-03-03T00:00:00Z</published>"
+                + "<media:statistics views='1'/><media:thumbnail url='https://example.org/test'/>"
+                + "</entry></feed>";
+        var urls = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var original = NewPipe.getDownloader();
+        var offline = new Downloader() {
+            @Override public Response execute(Request request) {
+                urls.add(request.url());
+                return new Response(200, "OK", null, xml,
+                        xml.getBytes(java.nio.charset.StandardCharsets.UTF_8), request.url());
+            }
+            @Override public CancellableCall executeAsync(Request request, AsyncCallback callback) {
+                throw new AssertionError();
+            }
+        };
+        try {
+            org.robolectric.util.ReflectionHelpers.setStaticField(NewPipe.class, "downloader", offline);
+            var results = HomeRecommendations.load(app, YOUTUBE, snapshot(), false, 0).blockingGet();
+            assertEquals(1, urls.size());
+            assertTrue(urls.get(0), urls.get(0).contains("feeds/videos.xml?channel_id=" + CHANNEL));
+            assertTrue(results.contains(local));
+            assertTrue(results.stream().anyMatch(v -> url.equals(v.getUrl())));
+            preferences.edit().putBoolean(app.getString(R.string.enable_watch_history_key), false).commit();
+            assertEquals(List.of(local), HomeRecommendations.load(app, YOUTUBE, snapshot(), false, 0)
+                    .blockingGet());
+            assertEquals(1, urls.size());
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(NewPipe.class, "downloader", original);
+        }
+    }
+
+    @Test public void channelFailureDoesNotDisplaceResultsOrAddSearchHistory() {
+        var local = new StreamInfoItem(YOUTUBE, "https://example.org/2", "새 영상", StreamType.VIDEO_STREAM);
+        var feed = new PersonalizedFeed(snapshot(), 0);
+        HomeRecommendations.personalized(feed, false, 0, key -> "서울".equals(key)
+                ? Single.just(List.of(local)) : Single.error(new IOException()))
+                .test().awaitDone(3, TimeUnit.SECONDS).assertResult(List.of(local));
+        HomeRecommendations.personalized(feed, true, 0, key -> Single.error(new IOException()))
+                .test().awaitDone(3, TimeUnit.SECONDS).assertResult(List.of(local));
+        assertTrue(recent(YOUTUBE, 3).isEmpty());
+    }
+
+    @Test public void personalizedHomeReadsOlderTopicsAndHonorsClearsAndOptOut() {
+        Class<?> singleton = org.schabi.newpipe.NewPipeDatabase.class;
+        AppDatabase previous = org.robolectric.util.ReflectionHelpers.getStaticField(singleton, "databaseInstance");
+        try {
+            org.robolectric.util.ReflectionHelpers.setStaticField(singleton, "databaseInstance", db);
+            add(YOUTUBE, 1, "자전거");
+            add(YOUTUBE, 2, "산");
+            add(YOUTUBE, 3, "강");
+            add(YOUTUBE, 4, "도시");
+            var sql = db.getOpenHelper().getWritableDatabase();
+            sql.execSQL("INSERT INTO streams(uid,service_id,url,title,stream_type,duration,uploader,is_paid)"
+                    + " VALUES (1,0,'url','자전거 여행','VIDEO_STREAM',120,'author',0)");
+            sql.execSQL("INSERT INTO stream_history VALUES (1,1000,3,240000)");
+            var snapshot = HomeRecommendations.observe(app, YOUTUBE).firstOrError().blockingGet();
+            assertEquals(240L, snapshot.views().get(0).watched());
+            assertEquals(List.of("도시", "자전거", "강"), new PersonalizedFeed(snapshot, 0).requests);
+            String watchKey = app.getString(R.string.enable_watch_history_key);
+            preferences.edit().putBoolean(watchKey, false).commit();
+            assertTrue(HomeRecommendations.observe(app, YOUTUBE).firstOrError().blockingGet().views().isEmpty());
+            preferences.edit().putBoolean(watchKey, true).commit();
+            db.streamHistoryDAO().deleteAll();
+            assertTrue(HomeRecommendations.observe(app, YOUTUBE).firstOrError().blockingGet().views().isEmpty());
+            history.deleteAll();
+            assertEquals(PersonalizedFeed.History.EMPTY,
+                    HomeRecommendations.observe(app, YOUTUBE).firstOrError().blockingGet());
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(singleton, "databaseInstance", previous);
+        }
     }
 }

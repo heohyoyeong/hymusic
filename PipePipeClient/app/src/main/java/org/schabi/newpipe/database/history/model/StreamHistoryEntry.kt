@@ -18,11 +18,16 @@ data class StreamHistoryEntry(
     val accessDate: OffsetDateTime,
 
     @ColumnInfo(name = StreamHistoryEntity.STREAM_REPEAT_COUNT)
-    val repeatCount: Long
+    val repeatCount: Long,
+
+    @ColumnInfo(name = "hy_watched_ms")
+    val watchedMillis: Long = 0L
 ) {
 
     fun toStreamHistoryEntity(): StreamHistoryEntity {
-        return StreamHistoryEntity(streamId, accessDate, repeatCount)
+        return StreamHistoryEntity(streamId, accessDate, repeatCount).also {
+            it.watchedMillis = watchedMillis
+        }
     }
 
     fun hasEqualValues(other: StreamHistoryEntry): Boolean {

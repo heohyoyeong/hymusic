@@ -23,7 +23,10 @@ class StreamStatisticsEntry(
     val latestAccessDate: OffsetDateTime,
 
     @ColumnInfo(name = STREAM_WATCH_COUNT)
-    val watchCount: Long
+    val watchCount: Long,
+
+    @ColumnInfo(name = "watchedMillis")
+    val watchedMillis: Long = 0L
 ) : LocalItem {
     fun toStreamInfoItem(): StreamInfoItem {
         val item = StreamInfoItem(streamEntity.serviceId, streamEntity.url, streamEntity.title, streamEntity.streamType)
