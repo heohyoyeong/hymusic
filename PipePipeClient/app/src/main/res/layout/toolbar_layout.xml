@@ -15,22 +15,6 @@
         android:minHeight="?attr/actionBarSize"
         android:theme="@style/ToolbarTheme">
 
-        <TextView
-            android:id="@+id/hy_music_button"
-            android:visibility="gone"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_gravity="start|center_vertical"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:text="@string/hy_music_label"
-            android:textColor="?attr/colorControlNormal"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
         <include
             android:id="@+id/toolbar_search_container"
             layout="@layout/toolbar_search_layout"

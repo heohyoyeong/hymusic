@@ -121,14 +121,14 @@ public class MainActivity extends AppCompatActivity {
         }
 
         setSupportActionBar(toolbarLayoutBinding.toolbar);
-        toolbarLayoutBinding.hyMusicButton.setOnClickListener(v -> {
+        mainBinding.hyModeTabs.bind(true, () -> {
             final Player current = PlayerHolder.getInstance().getPlayer();
             if (current != null) {
                 current.pause();
             }
             startActivity(new Intent(this, kr.moonwave.music.Main.class)
                     .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-        });
+        }, this::reselectVideo);
         setupDrawer();
         if (DeviceUtils.isTv(this)) {
             FocusOverlayView.setupFocusObserver(this);
@@ -453,8 +453,6 @@ public class MainActivity extends AppCompatActivity {
 
         final Fragment fragment = getSupportFragmentManager()
                 .findFragmentById(R.id.fragment_holder);
-        toolbarLayoutBinding.hyMusicButton.setVisibility(
-                fragment instanceof MainFragment ? View.VISIBLE : View.GONE);
         if (fragment instanceof MainFragment) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(false);
             if (toggle != null) {
@@ -576,6 +574,18 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 registerReceiver(broadcastReceiver, intentFilter);
             }
+        }
+    }
+
+    private void reselectVideo() {
+        if (!bottomSheetHiddenOrCollapsed()) {
+            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
+                    .setState(BottomSheetBehavior.STATE_COLLAPSED);
+            return;
+        }
+        final View list = mainBinding.fragmentHolder.findViewById(R.id.items_list);
+        if (list instanceof androidx.recyclerview.widget.RecyclerView recycler) {
+            recycler.scrollToPosition(0);
         }
     }
 

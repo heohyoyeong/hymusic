@@ -3,11 +3,6 @@
                   xmlns:app="http://schemas.android.com/apk/res-auto"
                   android:key="general_preferences"
                   android:title="@string/account">
-    <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.YouTubeAccountSettingsFragment"
-            android:title="YouTube"
-            app:iconSpaceReserved="false" />
-
 
     <PreferenceCategory
             android:layout="@layout/settings_category_header_layout"

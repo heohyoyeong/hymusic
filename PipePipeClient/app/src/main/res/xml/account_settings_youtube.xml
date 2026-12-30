@@ -27,4 +27,9 @@
 <!--            android:title="@string/override_cookies_value_title"-->
 <!--            app:singleLineTitle="false"-->
 <!--            app:iconSpaceReserved="false" />-->
+    <PreferenceScreen
+            android:key="hy_account_management"
+            android:fragment="org.schabi.newpipe.settings.AccountSettingsFragment"
+            android:title="@string/account"
+            app:iconSpaceReserved="false" />
 </PreferenceScreen>

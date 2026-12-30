@@ -9,8 +9,6 @@ import android.view.*;
 import android.widget.*;
 import android.text.TextUtils;
 import java.util.*;
-import org.schabi.newpipe.settings.SettingsActivity;
-import org.schabi.newpipe.extractor.ServiceList;
 
 public class Main extends Activity implements ServiceConnection {
  Player p;
@@ -54,19 +52,11 @@ public class Main extends Activity implements ServiceConnection {
    });
   }else frame.setFitsSystemWindows(true);
   setContentView(frame);
-  LinearLayout tabs=line(frame,false);
-  tabs.setPadding(d(12),d(6),d(12),d(6));
-  TextView musicTab=label(tabs,"음악",16,bg,48,true);
-  musicTab.setGravity(Gravity.CENTER);musicTab.setSelected(true);musicTab.setBackground(shape(mint,18));
-  TextView videoTab=label(tabs,"영상",16,mint,48,true);
-  videoTab.setGravity(Gravity.CENTER);videoTab.setFocusable(true);
-  videoTab.setOnClickListener(v->openVideo());
-  TextView accountTab=label(tabs,"로그인",16,mint,48,true);
-  accountTab.setGravity(Gravity.CENTER);accountTab.setFocusable(true);
-  accountTab.setOnClickListener(v->openAccount());
+  ModeTabs tabs=new ModeTabs(this,null);
+  frame.addView(tabs,-1,-2);
   ScrollView scroll=new ScrollView(this);
   frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  musicTab.setOnClickListener(v->scroll.smoothScrollTo(0,0));
+  tabs.bind(false,()->scroll.smoothScrollTo(0,0),this::openVideo);
   root=new LinearLayout(this);root.setOrientation(1);root.setPadding(d(16),d(8),d(16),d(20));scroll.addView(root,-1,-2);
   panel=line(root,true);panel.setVisibility(View.GONE);panel.setBackground(shape(card,20));panel.setPadding(d(16),d(4),d(16),d(12));
   LinearLayout info=line(panel,false);
@@ -116,11 +106,6 @@ public class Main extends Activity implements ServiceConnection {
   folderLabel.setOnClickListener(v->chooseFolder());
   count=label(root,"재생목록",18,Color.WHITE,42,false);rows=line(root,true);
   bindService(new Intent(this,Player.class),this,BIND_AUTO_CREATE);
- }
- // Hand off to the stock PipePipe settings screen. No session data crosses this boundary.
- void openAccount(){
-  startActivity(new Intent(this,SettingsActivity.class)
-   .putExtra(SettingsActivity.EXTRA_ACCOUNT_SERVICE_ID,ServiceList.YouTube.getServiceId()));
  }
  // Seed PipePipe only when Android still grants access to the folder selected in HyMusic.
  // Never change a folder the user has already chosen under video settings.

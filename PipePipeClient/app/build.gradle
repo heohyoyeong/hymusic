@@ -10,9 +10,9 @@ def keyPath = System.getenv("KEY_PATH")
 def keyStorePassword = System.getenv("KEY_STORE_PASSWORD")
 def signingKeyAlias = System.getenv("KEY_ALIAS")
 def signingKeyPassword = System.getenv("KEY_PASSWORD")
-// HyMusic 0.24, derived from PipePipe v5.7.1. One upgrade path for all ABIs.
-def baseVersionCode = 24
-def appVersionName = "0.24"
+// HyMusic 0.25, derived from PipePipe v5.7.1. One upgrade path for all ABIs.
+def baseVersionCode = 25
+def appVersionName = "0.25"
 
 android {
     compileSdk 37

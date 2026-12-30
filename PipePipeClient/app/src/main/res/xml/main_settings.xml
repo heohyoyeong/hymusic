@@ -18,9 +18,10 @@
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
-        android:fragment="org.schabi.newpipe.settings.AccountSettingsFragment"
+        android:fragment="org.schabi.newpipe.settings.YouTubeAccountSettingsFragment"
+        android:key="hy_login"
         android:icon="@drawable/ic_account"
-        android:title="@string/account"
+        android:title="@string/login_title"
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen

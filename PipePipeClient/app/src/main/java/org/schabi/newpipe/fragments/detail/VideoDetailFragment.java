@@ -475,6 +475,9 @@ public final class VideoDetailFragment
 
     @Override
     public void onDestroyView() {
+        if (activity != null) {
+            kr.moonwave.music.ModeTabs.setFullscreen(activity.getWindow().getDecorView(), false);
+        }
         super.onDestroyView();
         binding = null;
     }
@@ -2460,6 +2463,7 @@ public final class VideoDetailFragment
             activity.getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
         }
+        kr.moonwave.music.ModeTabs.setFullscreen(activity.getWindow().getDecorView(), false);
         activity.getWindow().getDecorView().setSystemUiVisibility(0);
         activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         activity.getWindow().setStatusBarColor(ThemeHelper.resolveColorFromAttr(
@@ -2492,6 +2496,7 @@ public final class VideoDetailFragment
         if (!isInMultiWindow) {
             visibility |= View.SYSTEM_UI_FLAG_FULLSCREEN;
         }
+        kr.moonwave.music.ModeTabs.setFullscreen(activity.getWindow().getDecorView(), true);
         activity.getWindow().getDecorView().setSystemUiVisibility(visibility);
 
         if (isInMultiWindow || isPlayerAvailable() && player.isFullscreen()) {
