@@ -2,7 +2,6 @@ package org.schabi.newpipe.util;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.icu.text.CompactDecimalFormat;
@@ -322,28 +321,14 @@ public final class Localization {
 
     private static void changeAppLanguage(final Locale loc, final Resources res) {
         final DisplayMetrics dm = res.getDisplayMetrics();
-        final Configuration conf = res.getConfiguration();
+        if (res.getConfiguration().getLocales().get(0).equals(loc)) return;
+        final Configuration conf = new Configuration(res.getConfiguration());
         conf.setLocale(loc);
         res.updateConfiguration(conf, dm);
     }
 
     public static Locale getAppLocale(final Context context) {
-        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String lang = prefs.getString(context.getString(R.string.app_language_key), "en");
-        final Locale loc;
-        if (lang.equals(context.getString(R.string.default_localization_key))) {
-            loc = Locale.getDefault();
-        } else if (lang.matches(".*-.*")) {
-            //to differentiate different versions of the language
-            //for example, pt (portuguese in Portugal) and pt-br (portuguese in Brazil)
-            final String[] localisation = lang.split("-");
-            lang = localisation[0];
-            final String country = localisation[1];
-            loc = new Locale(lang, country);
-        } else {
-            loc = new Locale(lang);
-        }
-        return loc;
+        return kr.moonwave.music.HyLanguage.locale(context);
     }
 
     public static void assureCorrectAppLanguage(final Context c) {

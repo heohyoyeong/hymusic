@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/hy_downloads">
+
+    <SwitchPreferenceCompat
+        android:key="@string/downloads_storage_ask"
+        android:title="@string/hy_ask"
+        android:defaultValue="false"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="@string/storage_use_saf"
+        android:title="@string/hy_use_picker"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="@string/download_path_video_key"
+        android:title="@string/hy_folder_video"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="@string/download_path_audio_key"
+        android:title="@string/hy_folder_audio"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="@string/downloads_cross_network"
+        android:title="@string/hy_wifi_download"
+        android:defaultValue="false"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+</PreferenceScreen>

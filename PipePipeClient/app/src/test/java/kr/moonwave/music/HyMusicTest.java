@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import androidx.preference.PreferenceManager;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -38,6 +39,8 @@ public class HyMusicTest {
         org.robolectric.util.ReflectionHelpers.setStaticField(
                 org.schabi.newpipe.util.DeviceUtils.class, "isFireTV", Boolean.FALSE);
         Application app = RuntimeEnvironment.getApplication();
+        PreferenceManager.getDefaultSharedPreferences(app).edit()
+                .putString(app.getString(R.string.app_language_key), "ko").commit();
         app.getSharedPreferences("songs", 0).edit().clear()
                 .putString("list", "[[\"track\",\"content://local/42\"]]")
                 .putBoolean("shuffle", true).commit();

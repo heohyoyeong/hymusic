@@ -54,7 +54,7 @@ public class DownloadSettingsFragment extends BasePreferenceFragment {
 
     @Override
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
-        addPreferencesFromResourceRegistry();
+        addPreferencesFromResource(R.xml.hy_downloads);
 
         downloadPathVideoPreference = getString(R.string.download_path_video_key);
         downloadPathAudioPreference = getString(R.string.download_path_audio_key);
@@ -68,7 +68,6 @@ public class DownloadSettingsFragment extends BasePreferenceFragment {
         final SwitchPreferenceCompat prefUseSaf = findPreference(storageUseSafPreference);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getPreferenceScreen().removePreference(prefUseSaf);
-            prefStorageAsk.setSummary(R.string.downloads_storage_ask_summary_no_saf_notice);
         } else {
             prefUseSaf.setDefaultValue(true);
             prefUseSaf.setChecked(NewPipeSettings.useStorageAccessFramework(ctx));
@@ -102,9 +101,9 @@ public class DownloadSettingsFragment extends BasePreferenceFragment {
     }
 
     private void updatePreferencesSummary() {
-        showPathInSummary(downloadPathVideoPreference, R.string.download_path_summary,
+        showPathInSummary(downloadPathVideoPreference, R.string.hy_choose_folder,
                 prefPathVideo);
-        showPathInSummary(downloadPathAudioPreference, R.string.download_path_audio_summary,
+        showPathInSummary(downloadPathAudioPreference, R.string.hy_choose_folder,
                 prefPathAudio);
     }
 

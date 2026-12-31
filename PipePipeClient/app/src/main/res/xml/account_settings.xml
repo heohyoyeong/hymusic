@@ -2,7 +2,7 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
                   xmlns:app="http://schemas.android.com/apk/res-auto"
                   android:key="general_preferences"
-                  android:title="@string/account">
+                  android:title="@string/hy_account_tools">
 
     <PreferenceCategory
             android:layout="@layout/settings_category_header_layout"
@@ -12,8 +12,7 @@
 
         <Preference
                 android:key="clear_webview_cookies"
-                android:title="@string/clear_webview_cookies"
-                android:summary="@string/clear_webview_cookies_summary"
+                android:title="@string/hy_clear_login"
                 app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

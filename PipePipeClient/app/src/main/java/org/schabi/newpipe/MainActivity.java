@@ -73,6 +73,13 @@ public class MainActivity extends AppCompatActivity {
     @SuppressWarnings("ConstantConditions")
     public static final boolean DEBUG = !BuildConfig.BUILD_TYPE.equals("release");
 
+    private String screenLanguage;
+
+    @Override
+    protected void attachBaseContext(final android.content.Context base) {
+        super.attachBaseContext(kr.moonwave.music.HyLanguage.localized(base));
+    }
+
     private ActivityMainBinding mainBinding;
     private DrawerLayoutBinding drawerLayoutBinding;
     private ToolbarLayoutBinding toolbarLayoutBinding;
@@ -111,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
 
         assureCorrectAppLanguage(this);
         super.onCreate(savedInstanceState);
+        screenLanguage = kr.moonwave.music.HyLanguage.code(this);
         mainBinding = ActivityMainBinding.inflate(getLayoutInflater());
         drawerLayoutBinding = mainBinding.drawerLayout;
         toolbarLayoutBinding = mainBinding.toolbarLayout;
@@ -200,12 +208,14 @@ public class MainActivity extends AppCompatActivity {
         mainBinding.getRoot().closeDrawer(GravityCompat.START, false);
         final SharedPreferences sharedPreferences
                 = PreferenceManager.getDefaultSharedPreferences(this);
-        if (sharedPreferences.getBoolean(Constants.KEY_THEME_CHANGE, false)) {
+        if (!kr.moonwave.music.HyLanguage.code(this).equals(screenLanguage)
+                || sharedPreferences.getBoolean(Constants.KEY_THEME_CHANGE, false)) {
             if (DEBUG) {
                 Log.d(TAG, "Theme has changed, recreating activity...");
             }
             sharedPreferences.edit().putBoolean(Constants.KEY_THEME_CHANGE, false).apply();
             ActivityCompat.recreate(this);
+            return;
         }
 
         if (sharedPreferences.getBoolean(Constants.KEY_MAIN_PAGE_CHANGE, false)) {

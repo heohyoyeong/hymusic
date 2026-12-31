@@ -9,6 +9,7 @@ import android.view.*;
 import android.widget.*;
 import android.text.TextUtils;
 import java.util.*;
+import org.schabi.newpipe.R;
 
 public class Main extends Activity implements ServiceConnection {
  Player p;
@@ -35,11 +36,22 @@ public class Main extends Activity implements ServiceConnection {
   TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(Gravity.CENTER_VERTICAL);
   l.addView(t,new LinearLayout.LayoutParams(flex?0:-2,d(h),flex?1:0));return t;
  }
+ void wrapLabel(TextView text,int maxLines){
+  text.setSingleLine(false);
+  text.setMaxLines(maxLines);
+  text.setMinHeight(text.getLayoutParams().height);
+  text.getLayoutParams().height=ViewGroup.LayoutParams.WRAP_CONTENT;
+ }
  ImageButton button(LinearLayout l,int icon,String desc,int size,Runnable f){
   ImageButton b=new ImageButton(this);b.setImageResource(icon);b.setContentDescription(desc);b.setColorFilter(size==64?bg:mint);b.setBackground(shape(size==64?mint:0,40));b.setOnClickListener(v->{if(p!=null)f.run();});l.addView(b,d(size),d(size));return b;
  }
+ private String screenLanguage;
+ @Override protected void attachBaseContext(Context base){
+  super.attachBaseContext(HyLanguage.localized(base));
+ }
  public void onCreate(Bundle b){
   super.onCreate(b);
+  screenLanguage=HyLanguage.code(this);
   launchPending=b==null&&Intent.ACTION_MAIN.equals(getIntent().getAction());
   LinearLayout frame=new LinearLayout(this);
   frame.setOrientation(LinearLayout.VERTICAL);
@@ -61,10 +73,11 @@ public class Main extends Activity implements ServiceConnection {
   panel=line(root,true);panel.setVisibility(View.GONE);panel.setBackground(shape(card,20));panel.setPadding(d(16),d(4),d(16),d(12));
   LinearLayout info=line(panel,false);
   state=label(info,"",14,mint,48,true);
-  mode=label(info,"영상 보기",14,mint,48,false);
+  wrapLabel(state,3);
+  mode=label(info,getString(R.string.hy_local_show_video),14,mint,48,false);
   mode.setPadding(d(10),0,d(10),0);
   mode.setVisibility(View.GONE);
-  button(info,android.R.drawable.ic_menu_close_clear_cancel,"재생 종료",48,()->p.finishSong("재생 종료"));
+  button(info,android.R.drawable.ic_menu_close_clear_cancel,getString(R.string.hy_local_stop),48,()->p.finishSong(R.string.hy_local_stopped));
   video=new SurfaceView(this);
   video.setVisibility(View.GONE);
   panel.addView(video,-1,d(180));
@@ -76,7 +89,7 @@ public class Main extends Activity implements ServiceConnection {
   mode.setOnClickListener(v->{
    boolean show=video.getVisibility()!=View.VISIBLE;
    video.setVisibility(show?View.VISIBLE:View.GONE);
-   mode.setText(show?"영상 접기":"영상 보기");
+   mode.setText(show?R.string.hy_local_hide_video:R.string.hy_local_show_video);
   });
   title=label(panel,"",21,Color.WHITE,34,false);title.setTypeface(Typeface.DEFAULT_BOLD);
   bar=new SeekBar(this);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(mint));bar.setThumbTintList(android.content.res.ColorStateList.valueOf(mint));panel.addView(bar,-1,d(38));
@@ -87,24 +100,26 @@ public class Main extends Activity implements ServiceConnection {
   });
   time=label(panel,"",12,gray,22,false);
   LinearLayout controls=line(panel,false);controls.setGravity(Gravity.CENTER);
-  button(controls,android.R.drawable.ic_media_previous,"이전 곡",58,()->p.step(-1));
-  toggle=button(controls,android.R.drawable.ic_media_play,"재생",64,()->{if(p.list.isEmpty())pick();else if(p.playing||p.mp!=null&&!p.ready)p.pause();else p.play();});
-  button(controls,android.R.drawable.ic_media_next,"다음 곡",58,()->p.step(1));
+  button(controls,android.R.drawable.ic_media_previous,getString(R.string.hy_local_previous),58,()->p.step(-1));
+  toggle=button(controls,android.R.drawable.ic_media_play,getString(R.string.hy_local_play),64,()->{if(p.list.isEmpty())pick();else if(p.playing||p.mp!=null&&!p.ready)p.pause();else p.play();});
+  button(controls,android.R.drawable.ic_media_next,getString(R.string.hy_local_next),58,()->p.step(1));
   LinearLayout modes=line(root,false);modes.setPadding(0,d(12),0,0);
-  TextView files=label(modes,"+ 가져오기",14,bg,48,true);
+  TextView files=label(modes,getString(R.string.hy_local_import_files),14,bg,48,true);
   files.setGravity(Gravity.CENTER);files.setBackground(shape(mint,14));
   files.setOnClickListener(v->pick());
   modes.addView(new View(this),d(8),1);
-  TextView random=label(modes,"랜덤 한 곡",14,mint,48,true);
+  TextView random=label(modes,getString(R.string.hy_local_random),14,mint,48,true);
   random.setGravity(Gravity.CENTER);random.setBackground(shape(card,16));
   random.setOnClickListener(v->{if(p!=null){if(p.list.isEmpty())pick();else p.select(p.order.random(p.index));}});
   modes.addView(new View(this),d(8),1);
-  shuffle=label(modes,"셔플 꺼짐",14,mint,48,true);
+  shuffle=label(modes,getString(R.string.hy_local_shuffle_off),14,mint,48,true);
   shuffle.setGravity(Gravity.CENTER);
+  for(TextView control:new TextView[]{files,random,shuffle})wrapLabel(control,2);
   shuffle.setOnClickListener(v->{if(p!=null){p.shuffle();render();}});
   folderLabel=label(root,"",14,gray,48,false);
+  wrapLabel(folderLabel,2);
   folderLabel.setOnClickListener(v->chooseFolder());
-  count=label(root,"재생목록",18,Color.WHITE,42,false);rows=line(root,true);
+  count=label(root,getString(R.string.hy_local_playlist),18,Color.WHITE,42,false);rows=line(root,true);
   bindService(new Intent(this,Player.class),this,BIND_AUTO_CREATE);
  }
  // Seed PipePipe only when Android still grants access to the folder selected in HyMusic.
@@ -134,12 +149,12 @@ public class Main extends Activity implements ServiceConnection {
  SharedPreferences prefs(){return getSharedPreferences("songs",0);}
  String folder(){return prefs().getString("dest","");}
  void chooseFolder(){
-  new AlertDialog.Builder(this).setTitle("저장 및 자동 검색 폴더").setMessage("선택한 폴더의 음악과 영상을 기본 목록에 자동으로 추가합니다. 앱 기본 폴더의 복사본은 앱을 삭제하면 함께 지워집니다.")
-   .setPositiveButton("폴더 직접 선택",(a,b)->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(67),6))
-   .setNeutralButton("앱 기본 폴더",(a,b)->prefs().edit().remove("dest").apply()).setNegativeButton("취소",null).show();
+  new AlertDialog.Builder(this).setTitle(R.string.hy_local_folder_title).setMessage(R.string.hy_local_folder_message)
+   .setPositiveButton(R.string.hy_local_choose_folder,(a,b)->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(67),6))
+   .setNeutralButton(R.string.hy_local_app_folder,(a,b)->prefs().edit().remove("dest").apply()).setNegativeButton(R.string.hy_local_cancel,null).show();
  }
  void pick(){
-  if(p==null||!p.progress.isEmpty())return;
+  if(p==null||p.isCopying())return;
   startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
    .putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*"})
    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),5);
@@ -153,7 +168,7 @@ public class Main extends Activity implements ServiceConnection {
    try{
     getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
     prefs().edit().putString("dest",tree.toString()).apply();refresh();
-   }catch(SecurityException e){Toast.makeText(this,"폴더에 접근할 수 없습니다",Toast.LENGTH_LONG).show();}
+   }catch(SecurityException e){Toast.makeText(this,R.string.hy_local_folder_access,Toast.LENGTH_LONG).show();}
    return;
   }
   if(req!=5)return;
@@ -171,15 +186,15 @@ public class Main extends Activity implements ServiceConnection {
   pendingImport.clear();
  }
  void drawList(){
-  rows.removeAllViews();last=p.index;count.setText("기본 재생목록   "+p.list.size());
-  if(p.list.isEmpty())label(rows,"음악을 가져온 뒤 재생 버튼을 눌러 주세요.",14,gray,42,false);
+  rows.removeAllViews();last=p.index;count.setText(getString(R.string.hy_local_playlist_count,p.list.size()));
+  if(p.list.isEmpty())wrapLabel(label(rows,getString(R.string.hy_local_import_hint),14,gray,42,false),3);
   for(int n=0;n<p.list.size();n++){
    int i=n;Player.Song s=p.list.get(i);
    LinearLayout row=line(rows,false);
    label(row,i==last?"♫   ":String.format("%02d   ",i+1),14,mint,52,false);
    TextView t=label(row,s.title,16,i==last?mint:Color.WHITE,52,true);t.setOnClickListener(v->{if(p!=null)p.select(i);});
-   button(row,android.R.drawable.ic_menu_delete,"목록에서 삭제",48,()->{
-    if(p.index==i){p.finishSong("재생할 곡을 선택하세요");p.index=-1;}else if(p.index>i)p.index--;
+   button(row,android.R.drawable.ic_menu_delete,getString(R.string.hy_local_remove),48,()->{
+    if(p.index==i){p.finishSong(R.string.hy_local_choose_track);p.index=-1;}else if(p.index>i)p.index--;
     p.hide(s);p.list.remove(i);p.save();last=-2;render();
    });
   }
@@ -189,23 +204,24 @@ public class Main extends Activity implements ServiceConnection {
   if(p==null)return;
   if(last!=p.index||revision!=p.revision){drawList();revision=p.revision;}
   String dest=folder();
-  folderLabel.setText(p.progress.isEmpty()?"저장 위치 변경  ›  "+(dest.isEmpty()?"앱 기본 폴더 · Music":Uri.parse(dest).getLastPathSegment()):p.progress);
+  String location=dest.isEmpty()?getString(R.string.hy_local_default_location):Uri.parse(dest).getLastPathSegment();
+  folderLabel.setText(p.isCopying()?p.progressText(this):getString(R.string.hy_local_location,location));
   boolean on=p.order.shuffle;
-  shuffle.setText(on?"셔플 켜짐":"셔플 꺼짐");
+  shuffle.setText(on?R.string.hy_local_shuffle_on:R.string.hy_local_shuffle_off);
   shuffle.setBackground(shape(on?mint:card,16));shuffle.setTextColor(on?bg:mint);
   panel.setVisibility(p.list.isEmpty()?View.GONE:View.VISIBLE);
-  state.setText(p.status);
-  title.setText(p.index<0?"내 음악":p.list.get(p.index).title);
+  state.setText(p.statusText(this));
+  title.setText(p.index<0?getString(R.string.hy_local_my_music):p.list.get(p.index).title);
   boolean hasVideo=p.index>=0&&(p.list.get(p.index).title.toLowerCase(Locale.ROOT)
    .matches(".*[.](mp4|webm|mkv|3gp|m4v)$")||p.ready&&p.mp!=null&&p.mp.getVideoHeight()>0);
   mode.setVisibility(hasVideo?View.VISIBLE:View.GONE);
   if(!hasVideo&&video.getVisibility()==View.VISIBLE){
    video.setVisibility(View.GONE);
-   mode.setText("영상 보기");
+   mode.setText(R.string.hy_local_show_video);
   }
   boolean loading=p.mp!=null&&!p.ready;
   toggle.setImageResource(loading?android.R.drawable.ic_delete:p.playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);
-  toggle.setContentDescription(loading?"취소":p.playing?"일시정지":"재생");
+  toggle.setContentDescription(getString(loading?R.string.hy_local_cancel:p.playing?R.string.hy_local_pause:R.string.hy_local_play));
   int len=p.ready?p.mp.getDuration():0,pos=p.ready?p.mp.getCurrentPosition():0;
   bar.setEnabled(len>0);if(!dragging){bar.setMax(Math.max(1,len));bar.setProgress(pos);}
   time.setText(clock(pos)+"   /   "+(len>0?clock(len):"–:––"));
@@ -219,7 +235,12 @@ public class Main extends Activity implements ServiceConnection {
   launchPending=Intent.ACTION_MAIN.equals(intent.getAction());
  }
  protected void onResume(){
-  super.onResume();isResumedForPlayback=true;
+  super.onResume();
+  if(!HyLanguage.code(this).equals(screenLanguage)){
+   recreate();
+   return;
+  }
+  isResumedForPlayback=true;
   refresh();
  }
  void refresh(){
@@ -228,7 +249,7 @@ public class Main extends Activity implements ServiceConnection {
  void startIfIdle(){
   if(!launchPending||p==null||!isResumedForPlayback)return;
   launchPending=false;
-  if(p.mp==null&&!p.list.isEmpty()&&p.progress.isEmpty()){
+  if(p.mp==null&&!p.list.isEmpty()&&!p.isCopying()){
    p.load(p.order.startShuffled(p.list.size()));
   }
  }

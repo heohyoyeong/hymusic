@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.*;
 import org.json.*;
 import java.util.*;
+import androidx.preference.PreferenceManager;
+import org.schabi.newpipe.R;
 
 public class Player extends Service {
  private static final int PLAYBACK_NOTIFICATION=7021;
@@ -17,7 +19,32 @@ public class Player extends Service {
  }
  ArrayList<Song> list=new ArrayList<>();
  final Order order=new Order();
- volatile String progress="";
+ // Store values rather than translated text so an active transfer can switch language.
+ private volatile int copyNumber;
+ private int copyTotal,copied,failed;
+ boolean isCopying(){return copyNumber!=0;}
+ String progressText(Context ctx){
+  int number=copyNumber;
+  return number>0?ctx.getString(R.string.hy_local_copying,number,copyTotal)
+   :ctx.getString(R.string.hy_local_preparing);
+ }
+ String statusText(Context ctx){
+  if(status==R.string.hy_local_copied)return ctx.getString(status,copied);
+  if(status==R.string.hy_local_copy_failed)return ctx.getString(status,copied,failed);
+  return ctx.getString(status);
+ }
+ private final SharedPreferences.OnSharedPreferenceChangeListener languageListener=(prefs,key)->{
+  if(getString(R.string.app_language_key).equals(key)){
+   registerChannel();
+   if(isCopying())showTransfer();
+   else if(this.mp!=null&&this.index>=0&&this.index<list.size())update();
+  }
+ };
+ private void registerChannel(){
+  String label=HyLanguage.localized(this).getString(R.string.hy_local_channel);
+  getSystemService(NotificationManager.class).createNotificationChannel(
+   new NotificationChannel("music",label,NotificationManager.IMPORTANCE_LOW));
+ }
  int revision;
  boolean scanning;
  android.view.SurfaceHolder screen;
@@ -26,7 +53,7 @@ public class Player extends Service {
   if(mp!=null)mp.setDisplay(holder);
  }
  void scan(String folder,Runnable done){
-  if(folder.isEmpty()||scanning||!progress.isEmpty()){done.run();return;}
+  if(folder.isEmpty()||scanning||isCopying()){done.run();return;}
   scanning=true;
   Handler main=new Handler(Looper.getMainLooper());
   new Thread(()->{
@@ -34,7 +61,7 @@ public class Player extends Service {
     List<Song> found=Importer.scan(this,folder);
     main.post(()->{
      scanning=false;
-     if(progress.isEmpty()&&folder.equals(getSharedPreferences("songs",0).getString("dest",""))){
+     if(!isCopying()&&folder.equals(getSharedPreferences("songs",0).getString("dest",""))){
       Set<String> known=new HashSet<>(getSharedPreferences("songs",0).getStringSet("hidden",Collections.emptySet()));
       for(Song s:list)known.add(s.uri);
       int old=list.size();
@@ -45,7 +72,7 @@ public class Player extends Service {
     });
    }catch(Exception e){main.post(()->{
     scanning=false;
-    android.widget.Toast.makeText(this,"폴더를 읽을 수 없습니다. 저장 위치를 다시 선택하세요.",1).show();
+    android.widget.Toast.makeText(this,HyLanguage.localized(this).getString(R.string.hy_local_folder_unreadable),1).show();
     done.run();
    });}
   },"folder-scan").start();
@@ -58,30 +85,36 @@ public class Player extends Service {
   prefs.edit().putStringSet("hidden",hidden).apply();
  }
  void showTransfer(){
+  Context localized=HyLanguage.localized(this);
   Notification note=new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.stat_sys_download)
-    .setContentTitle("HyMusic · 파일 가져오기").setContentText(progress).setOngoing(true)
+    .setContentTitle(localized.getString(R.string.hy_local_import_title)).setContentText(progressText(localized)).setOngoing(true)
     .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),PendingIntent.FLAG_IMMUTABLE)).build();
   if(mp==null){
     if(Build.VERSION.SDK_INT>=29)startForeground(IMPORT_NOTIFICATION,note,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
     else startForeground(IMPORT_NOTIFICATION,note);
   }else update();
  }
- void transferComplete(String message){
-  progress="";
-  android.widget.Toast.makeText(this,message,1).show();
-  if(mp==null){status=message;stopForeground(true);stopSelf();}
+ void transferComplete(int success,int total){
+  copyNumber=0;
+  copied=success;
+  failed=total-success;
+  Context localized=HyLanguage.localized(this);
+  int result=failed==0?R.string.hy_local_copied:R.string.hy_local_copy_failed;
+  android.widget.Toast.makeText(this,localized.getString(result,copied,failed),1).show();
+  if(mp==null){status=result;stopForeground(true);stopSelf();}
   else update();
  }
  void importFiles(ArrayList<Uri> files,String folder){
-  if(!progress.isEmpty()||files.isEmpty())return;
+  if(isCopying()||files.isEmpty())return;
   startService(new Intent(this,Player.class));
-  progress="복사 준비 중";
+  copyTotal=files.size();
+  copyNumber=-1;
   showTransfer();
   Handler main=new Handler(Looper.getMainLooper());
   new Thread(()->{
    int copied=0,number=0;
    for(Uri uri:files){
-    progress="복사 중  "+(++number)+" / "+files.size();
+    copyNumber=++number;
     try{
      Song song=Importer.copy(this,uri,folder);
      copied++;
@@ -89,17 +122,13 @@ public class Player extends Service {
     }catch(Exception failed){/* Report the number of failed files after processing the batch. */}
    }
    int success=copied;
-   main.post(()->{
-    String result=success+"개 복사 완료";
-    if(success<files.size())result+=" · "+(files.size()-success)+"개 실패 (폴더 권한·용량 확인)";
-    transferComplete(result);
-   });
+   main.post(()->transferComplete(success,files.size()));
   },"music-import").start();
  }
  int index=-1;
  MediaPlayer mp;
  boolean ready,playing,resume;
- String status="음악을 추가해 주세요";
+ private int status=R.string.hy_local_add_music;
  MediaSession session;
  AudioManager audio;
  AudioFocusRequest focus;
@@ -113,7 +142,7 @@ public class Player extends Service {
     list.add(new Song(row.getString(0),row.getString(1)));
    }
   }catch(JSONException ignored){}
-  if(!list.isEmpty())status="재생할 곡을 선택하세요";
+  if(!list.isEmpty())status=R.string.hy_local_choose_track;
   order.shuffle=getSharedPreferences("songs",0).getBoolean("shuffle",false);
   order.reset(list.size(),index);
   audio=getSystemService(AudioManager.class);
@@ -121,14 +150,15 @@ public class Player extends Service {
    if(v==AudioManager.AUDIOFOCUS_GAIN){if(resume)play();}
    else {boolean again=playing && v==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT;pause();resume=again;}
   }).build();
-  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("music","음악 재생",NotificationManager.IMPORTANCE_LOW));
+  registerChannel();
+  PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(languageListener);
   session=new MediaSession(this,"Moonwave");
   session.setCallback(new MediaSession.Callback(){
    public void onPlay(){play();}
    public void onPause(){pause();}
    public void onSkipToNext(){step(1);}
    public void onSkipToPrevious(){step(-1);}
-   public void onStop(){finishSong("재생 종료");}
+   public void onStop(){finishSong(R.string.hy_local_stopped);}
   });
   registerReceiver(noisy,new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),RECEIVER_NOT_EXPORTED);
  }
@@ -153,7 +183,7 @@ public class Player extends Service {
  }
  void load(int i){
   if(i<0||i>=list.size())return;
-  release();index=i;status="불러오는 중…";
+  release();index=i;status=R.string.hy_local_loading;
   startService(new Intent(this,Player.class));
   mp=new MediaPlayer();
   if(screen!=null)mp.setDisplay(screen);
@@ -161,32 +191,32 @@ public class Player extends Service {
   update();
   mp.setOnErrorListener((p,w,e)->{if(mp==p)fail();return true;});
   mp.setOnPreparedListener(p->{if(mp==p){ready=true;play();}});
-  mp.setOnCompletionListener(p->{if(mp==p){int next=order.move(index,1,false);if(next>=0)load(next);else{finishSong("재생 완료");index=-1;order.reset(list.size(),-1);}}});
+  mp.setOnCompletionListener(p->{if(mp==p){int next=order.move(index,1,false);if(next>=0)load(next);else{finishSong(R.string.hy_local_finished);index=-1;order.reset(list.size(),-1);}}});
   try{
    mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
    mp.setDataSource(this,Uri.parse(list.get(i).uri));mp.prepareAsync();
   }catch(Exception e){fail();}
  }
- void fail(){finishSong("재생 실패 · 파일이나 주소를 확인하세요");}
+ void fail(){finishSong(R.string.hy_local_playback_failed);}
  void play(){
   if(mp==null){if(index<0)step(1);else select(index);return;}
   if(!ready||playing)return;
   resume=false;
-  if(audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){finishSong("다른 앱의 재생을 확인하세요");return;}
-  try{mp.start();playing=true;status="재생 중";update();}catch(IllegalStateException e){fail();}
+  if(audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){finishSong(R.string.hy_local_audio_busy);return;}
+  try{mp.start();playing=true;status=R.string.hy_local_playing;update();}catch(IllegalStateException e){fail();}
  }
  void pause(){
   resume=false;
-  if(mp!=null&&!ready){finishSong("불러오기 취소");return;}
-  if(playing){mp.pause();playing=false;status="일시정지";update();}
+  if(mp!=null&&!ready){finishSong(R.string.hy_local_load_canceled);return;}
+  if(playing){mp.pause();playing=false;status=R.string.hy_local_paused;update();}
  }
  void release(){
   if(mp!=null){mp.release();mp=null;}
   audio.abandonAudioFocusRequest(focus);
   ready=playing=resume=false;
  }
- void finishSong(String s){
-  release();status=s;session.setActive(false);if(progress.isEmpty()){stopForeground(true);stopSelf();}else showTransfer();
+ void finishSong(int s){
+  release();status=s;session.setActive(false);if(!isCopying()){stopForeground(true);stopSelf();}else showTransfer();
  }
  PendingIntent action(String s){return PendingIntent.getService(this,0,new Intent(this,Player.class).setAction(s),PendingIntent.FLAG_IMMUTABLE);}
  public int onStartCommand(Intent i,int flags,int id){
@@ -194,24 +224,27 @@ public class Player extends Service {
   if("toggle".equals(a)){if(playing||!ready)pause();else play();}
   if("next".equals(a))step(1);
   if("prev".equals(a))step(-1);
-  if("stop".equals(a))finishSong("재생 종료");
+  if("stop".equals(a))finishSong(R.string.hy_local_stopped);
   return START_NOT_STICKY;
  }
  void update(){
+  Context localized=HyLanguage.localized(this);
   String t=list.get(index).title;
   session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,t).build());
   session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_STOP)
    .setState(!ready?PlaybackState.STATE_BUFFERING:playing?PlaybackState.STATE_PLAYING:PlaybackState.STATE_PAUSED,ready?mp.getCurrentPosition():0,playing?1:0).build());
   session.setActive(true);
   Notification playbackNote=new Notification.Builder(this,"music").setSmallIcon(android.R.drawable.ic_media_play)
-   .setContentTitle(t).setContentText(status).setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),PendingIntent.FLAG_IMMUTABLE))
-   .addAction(android.R.drawable.ic_media_previous,"이전",action("prev"))
-   .addAction(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,playing?"정지":"재생",action("toggle"))
-   .addAction(android.R.drawable.ic_media_next,"다음",action("next"))
-   .addAction(android.R.drawable.ic_menu_close_clear_cancel,"종료",action("stop"))
+   .setContentTitle(t).setContentText(statusText(localized)).setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),PendingIntent.FLAG_IMMUTABLE))
+   .addAction(android.R.drawable.ic_media_previous,localized.getString(R.string.hy_local_previous_action),action("prev"))
+   .addAction(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,localized.getString(playing?R.string.hy_local_pause:R.string.hy_local_play),action("toggle"))
+   .addAction(android.R.drawable.ic_media_next,localized.getString(R.string.hy_local_next_action),action("next"))
+   .addAction(android.R.drawable.ic_menu_close_clear_cancel,localized.getString(R.string.hy_local_stop_action),action("stop"))
    .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2)).build();
-  if(Build.VERSION.SDK_INT>=29)startForeground(PLAYBACK_NOTIFICATION,playbackNote,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK|(progress.isEmpty()?0:android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC));
+  if(Build.VERSION.SDK_INT>=29)startForeground(PLAYBACK_NOTIFICATION,playbackNote,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK|(!isCopying()?0:android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC));
   else startForeground(PLAYBACK_NOTIFICATION,playbackNote);
  }
- public void onDestroy(){release();unregisterReceiver(noisy);session.release();super.onDestroy();}
+ public void onDestroy(){
+  PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(languageListener);
+  release();unregisterReceiver(noisy);session.release();super.onDestroy();}
 }

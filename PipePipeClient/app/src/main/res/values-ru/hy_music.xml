@@ -1,0 +1,52 @@
+<resources>
+    <string name="hy_music_label">Музыка</string>
+    <string name="hy_video_label">Видео</string>
+    <string name="hy_licenses">О приложении и лицензии</string>
+    <string name="hy_notice">Функции видео основаны на NewPipe и PipePipe 5.7.1.\n© Участники NewPipe, PipePipe и HyMusic\nЛицензия GNU GPL v3. Гарантии не предоставляются.</string>
+    <string name="hy_copy_log">Скопировать сведения об ошибке</string>
+    <string name="hy_home_title">Рекомендуемые видео</string>
+    <string name="hy_recommendations_title">Персональные рекомендации</string>
+    <string name="hy_recommendations_summary">Приложение учитывает запросы и время просмотра на этом устройстве, чтобы подбирать видео и новинки с любимых каналов YouTube.</string>
+    <string name="hy_language">Язык приложения</string>
+    <string name="hy_playback">Качество и воспроизведение</string>
+    <string name="hy_downloads">Загрузки</string>
+    <string name="hy_history">История и рекомендации</string>
+    <string name="hy_quality">Качество видео</string>
+    <string name="hy_mobile">Ограничение качества в лимитных сетях</string>
+    <string name="hy_popup">Качество в мини-окне</string>
+    <string name="hy_audio">Качество звука</string>
+    <string name="hy_minimized">При выходе из приложения</string>
+    <string name="hy_autoplay">Автовоспроизведение видео</string>
+    <string name="hy_next">Автоматически включать следующее видео</string>
+    <string name="hy_ask">Спрашивать, куда сохранить</string>
+    <string name="hy_folder_video">Папка для видео</string>
+    <string name="hy_folder_audio">Папка для аудио</string>
+    <string name="hy_choose_folder">Выбрать папку</string>
+    <string name="hy_wifi_download">Приостанавливать загрузки в лимитных сетях</string>
+    <string name="hy_use_picker">Выбирать папки через Android</string>
+    <string name="hy_watch">Сохранять историю просмотров</string>
+    <string name="hy_resume">Продолжать с места остановки</string>
+    <string name="hy_search">Сохранять историю поиска</string>
+    <string name="hy_clear_watch">Очистить историю просмотров</string>
+    <string name="hy_clear_search">Очистить историю поиска</string>
+    <string name="hy_no_limit">Без ограничений</string>
+    <string name="hy_account_tools">Управление аккаунтами</string>
+    <string name="hy_clear_login">Выйти из всех аккаунтов и удалить файлы cookie</string>
+
+    <string-array name="hy_audio_levels">
+        <item>Высокое</item>
+        <item>Среднее</item>
+        <item>Низкое</item>
+    </string-array>
+    <string-array name="hy_exit_options">
+        <item>Остановить воспроизведение</item>
+        <item>Слушать в фоне</item>
+        <item>Смотреть в мини-окне</item>
+    </string-array>
+    <string-array name="hy_autoplay_options">
+        <item>Всегда</item>
+        <item>Только по Wi-Fi</item>
+        <item>Никогда</item>
+    </string-array>
+    <string name="login_expired_toast">Срок сеанса %1$s истёк. Вы вышли из аккаунта.</string>
+</resources>

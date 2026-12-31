@@ -9,21 +9,17 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.error.ChallengeCookies;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
-import org.schabi.newpipe.util.InfoCache;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 public class HistorySettingsFragment extends BasePreferenceFragment {
-    private String cacheWipeKey;
     private String viewsHistoryClearKey;
-    private String playbackStatesClearKey;
     private String searchHistoryClearKey;
     private HistoryRecordManager recordManager;
     private CompositeDisposable disposables;
@@ -32,38 +28,17 @@ public class HistorySettingsFragment extends BasePreferenceFragment {
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
         addPreferencesFromResourceRegistry();
 
-        cacheWipeKey = getString(R.string.metadata_cache_wipe_key);
         viewsHistoryClearKey = getString(R.string.clear_views_history_key);
-        playbackStatesClearKey = getString(R.string.clear_playback_states_key);
         searchHistoryClearKey = getString(R.string.clear_search_history_key);
         recordManager = new HistoryRecordManager(getActivity());
         disposables = new CompositeDisposable();
-
-        final Preference clearCookiePref = requirePreference(R.string.clear_cookie_key);
-        clearCookiePref.setOnPreferenceClickListener(preference -> {
-            ChallengeCookies.clear();
-            Toast.makeText(getActivity(), R.string.recaptcha_cookies_cleared,
-                    Toast.LENGTH_SHORT).show();
-            clearCookiePref.setEnabled(false);
-            return true;
-        });
-
-        if (ChallengeCookies.isEmpty()) {
-            clearCookiePref.setEnabled(false);
-        }
     }
 
     @Override
     public boolean onPreferenceTreeClick(final Preference preference) {
-        if (preference.getKey().equals(cacheWipeKey)) {
-            InfoCache.getInstance().clearCache();
-            Toast.makeText(requireContext(),
-                    R.string.metadata_cache_wipe_complete_notice, Toast.LENGTH_SHORT).show();
-        } else if (preference.getKey().equals(viewsHistoryClearKey)) {
+        if (viewsHistoryClearKey.equals(preference.getKey())) {
             openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
-        } else if (preference.getKey().equals(playbackStatesClearKey)) {
-            openDeletePlaybackStatesDialog(requireContext(), recordManager, disposables);
-        } else if (preference.getKey().equals(searchHistoryClearKey)) {
+        } else if (searchHistoryClearKey.equals(preference.getKey())) {
             openDeleteSearchHistoryDialog(requireContext(), recordManager, disposables);
         } else {
             return super.onPreferenceTreeClick(preference);

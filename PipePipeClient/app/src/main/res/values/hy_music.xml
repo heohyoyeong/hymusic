@@ -1,12 +1,74 @@
 <resources>
-    <string name="hy_music_label" translatable="false">음악</string>
-    <string name="hy_video_label" translatable="false">영상</string>
-    <string name="hy_licenses" translatable="false">앱 정보 및 라이선스</string>
-    <string name="hy_notice" translatable="false">영상 기능은 NewPipe 및 PipePipe 5.7.1을 기반으로 수정했습니다.\n© NewPipe, PipePipe 및 HyMusic 기여자\nGNU GPL v3에 따라 제공되며 보증은 없습니다.</string>
-    <string name="hy_copy_log" translatable="false">오류 내용 복사</string>
-
-    <string name="hy_home_title" translatable="false">추천 영상</string>
     <string name="hy_recommendations_key" translatable="false">hymusic_search_recommendations</string>
-    <string name="hy_recommendations_title" translatable="false">맞춤 영상 추천</string>
-    <string name="hy_recommendations_summary" translatable="false">검색 기록으로 영상을 찾습니다. 시청 기록을 켜면 실제 재생 시간과 횟수를 기기에서 분석하고, 자주 본 채널의 새 영상도 YouTube에서 불러옵니다.</string>
+    <string-array name="hy_language_names" translatable="false">
+        <item>한국어</item>
+        <item>English</item>
+        <item>Русский</item>
+    </string-array>
+    <string-array name="hy_language_codes" translatable="false">
+        <item>ko</item>
+        <item>en</item>
+        <item>ru</item>
+    </string-array>
+    <string-array name="hy_mobile_quality" translatable="false">
+        <item>@string/hy_no_limit</item>
+        <item>2160p</item>
+        <item>1440p</item>
+        <item>1080p</item>
+        <item>720p</item>
+        <item>480p</item>
+        <item>360p</item>
+        <item>240p</item>
+        <item>144p</item>
+    </string-array>
+
+    <string name="hy_music_label">Music</string>
+    <string name="hy_video_label">Video</string>
+    <string name="hy_licenses">About &amp; licenses</string>
+    <string name="hy_notice">Video features are based on NewPipe and PipePipe 5.7.1.\n© NewPipe, PipePipe and HyMusic contributors\nLicensed under GNU GPL v3, without warranty.</string>
+    <string name="hy_copy_log">Copy error details</string>
+    <string name="hy_home_title">Recommended videos</string>
+    <string name="hy_recommendations_title">Personalized videos</string>
+    <string name="hy_recommendations_summary">Uses searches and viewing time on this device to find videos and recent uploads on YouTube.</string>
+    <string name="hy_language">App language</string>
+    <string name="hy_playback">Quality &amp; playback</string>
+    <string name="hy_downloads">Downloads</string>
+    <string name="hy_history">History &amp; recommendations</string>
+    <string name="hy_quality">Video quality</string>
+    <string name="hy_mobile">Quality limit on metered networks</string>
+    <string name="hy_popup">Pop-up video quality</string>
+    <string name="hy_audio">Audio quality</string>
+    <string name="hy_minimized">When leaving the app</string>
+    <string name="hy_autoplay">Autoplay videos</string>
+    <string name="hy_next">Play the next video automatically</string>
+    <string name="hy_ask">Ask where to save each time</string>
+    <string name="hy_folder_video">Video folder</string>
+    <string name="hy_folder_audio">Audio folder</string>
+    <string name="hy_choose_folder">Choose a folder</string>
+    <string name="hy_wifi_download">Pause downloads on metered networks</string>
+    <string name="hy_use_picker">Use the Android folder picker</string>
+    <string name="hy_watch">Save watch history</string>
+    <string name="hy_resume">Resume where I left off</string>
+    <string name="hy_search">Save search history</string>
+    <string name="hy_clear_watch">Clear watch history</string>
+    <string name="hy_clear_search">Clear search history</string>
+    <string name="hy_no_limit">No limit</string>
+    <string name="hy_account_tools">Manage accounts</string>
+    <string name="hy_clear_login">Sign out of all accounts and clear cookies</string>
+
+    <string-array name="hy_audio_levels">
+        <item>High</item>
+        <item>Medium</item>
+        <item>Low</item>
+    </string-array>
+    <string-array name="hy_exit_options">
+        <item>Stop playback</item>
+        <item>Play audio in the background</item>
+        <item>Play in a pop-up window</item>
+    </string-array>
+    <string-array name="hy_autoplay_options">
+        <item>Always</item>
+        <item>Wi-Fi only</item>
+        <item>Never</item>
+    </string-array>
 </resources>
