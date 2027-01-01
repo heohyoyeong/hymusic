@@ -1,0 +1,28 @@
+<resources>
+    <string name="hy_sub_title">YouTube 구독</string>
+    <string name="hy_sub_short">파일 없이 Google 계정에서 불러오기</string>
+    <string name="hy_sub_link">계정 연결</string>
+    <string name="hy_sub_refresh">새로고침</string>
+    <string name="hy_sub_disconnect">연결 해제</string>
+    <string name="hy_sub_manage">구독 연결 관리</string>
+    <string name="hy_sub_summary">채널 %1$d개 · %2$s</string>
+    <string name="hy_sub_consent">Google 계정을 선택하고 YouTube 읽기 권한을 승인해 주세요. 영상 재생용 로그인과는 별개입니다.\n\n계정 주소와 구독 목록은 이 기기에 저장하고 앱을 열 때 갱신합니다. 맞춤 추천이 켜져 있으면 구독 채널의 새 영상도 추천합니다. 여기서 연결을 해제하고 목록을 지울 수 있습니다. YouTube의 구독은 변경하지 않습니다.</string>
+    <string name="hy_sub_remove_message">%1$s\n\n자동 동기화를 중지하고 이 기기에서 불러온 목록을 삭제한 뒤 HyMusic의 Google 접근 권한을 철회할까요? 직접 추가한 구독과 YouTube 원본은 그대로 남습니다.</string>
+    <string name="hy_sub_working">구독 목록을 불러오는 중…</string>
+    <string name="hy_sub_removing">연결 해제 중…</string>
+    <string name="hy_sub_revoke_error">기기에서 삭제했습니다. Google 계정의 서드 파티 연결에서 HyMusic 권한도 확인해 주세요.</string>
+    <string name="hy_sub_play_services">Google Play 서비스를 설치하거나 업데이트해 주세요.</string>
+    <string name="hy_sub_approval">다시 동기화하려면 YouTube 읽기 권한을 승인해 주세요.</string>
+    <string name="hy_sub_quota">YouTube 요청 한도에 도달했습니다. 나중에 다시 시도해 주세요.</string>
+    <string name="hy_sub_denied">YouTube가 요청을 거부했습니다. 계정과 YouTube Data API 설정을 확인해 주세요 (403).</string>
+    <string name="hy_sub_incomplete">목록을 전부 받지 못했습니다. 새로고침해 주세요.</string>
+    <string name="hy_sub_network">YouTube에 연결하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.</string>
+    <string name="hy_sub_config">Google OAuth 앱 등록 설정을 확인해 주세요 (10).</string>
+    <string name="hy_sub_cancelled">계정 연결을 취소했습니다.</string>
+    <string name="hy_sub_auth_error">Google 계정을 확인하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="hy_sub_empty">이 YouTube 계정에는 구독한 채널이 없습니다.</string>
+    <string name="hy_sub_cache">%1$s\n저장된 채널 %2$d개</string>
+    <string name="hy_sub_video_login">영상 재생용 로그인</string>
+    <string name="hy_sub_video_logout">영상 계정 로그아웃</string>
+    <string name="hy_sub_clear_sessions">영상 계정 로그아웃 및 쿠키 삭제</string>
+</resources>

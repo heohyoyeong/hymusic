@@ -61,7 +61,7 @@ public class DefaultKioskFragment extends KioskFragment {
     }
 
     private void onTopics(final PersonalizedFeed.History latest) {
-        if (latest.terms().isEmpty()) HomeRecommendations.retain(Collections.emptyList());
+        if (latest.isEmpty()) HomeRecommendations.retain(Collections.emptyList());
         if (!latest.equals(history)) {
             history = latest;
             rotation = 0;
@@ -87,13 +87,13 @@ public class DefaultKioskFragment extends KioskFragment {
         final Context context = requireContext().getApplicationContext();
         final Single<ListInfo<StreamInfoItem>> fallback = super.loadResult(forceReload);
         if (serviceId != ServiceList.YouTube.getServiceId() || history == null
-                || history.terms().isEmpty()) {
+                || history.isEmpty()) {
             return fallback;
         }
         final int service = serviceId;
         final String homeUrl = url;
         final String title = getString(R.string.hy_home_title);
-        if (forceReload) rotation = (rotation + 1) % 24;
+        if (forceReload) rotation = (rotation + 1) % Math.max(24, history.subscriptions().size());
         final int page = rotation;
         final Single<PersonalizedFeed.History> current = forceReload
                 ? HomeRecommendations.observe(context, service).firstOrError() : Single.just(history);

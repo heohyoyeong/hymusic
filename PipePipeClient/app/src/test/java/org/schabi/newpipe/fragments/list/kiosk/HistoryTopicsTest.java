@@ -245,6 +245,17 @@ public class HistoryTopicsTest {
             assertEquals(List.of(local), HomeRecommendations.load(app, YOUTUBE, snapshot(), false, 0)
                     .blockingGet());
             assertEquals(1, urls.size());
+            // A subscription is an explicit source even when viewing history is disabled.
+            var subscriptions = new PersonalizedFeed.History(List.of(), List.of(), List.of(CHANNEL));
+            var subscribed = HomeRecommendations.load(app, YOUTUBE, subscriptions, true, 0).blockingGet();
+            assertEquals(1, subscribed.size());
+            assertEquals(url, subscribed.get(0).getUrl());
+            assertEquals(2, urls.size());
+            assertEquals(urls.get(0), urls.get(1));
+            preferences.edit().putBoolean(recommendationsKey, false).commit();
+            assertTrue(HomeRecommendations.load(app, YOUTUBE, subscriptions, false, 0)
+                    .blockingGet().isEmpty());
+            assertEquals(2, urls.size());
         } finally {
             org.robolectric.util.ReflectionHelpers.setStaticField(NewPipe.class, "downloader", original);
         }

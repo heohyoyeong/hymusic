@@ -6,7 +6,11 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import com.xwray.groupie.Group
+import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import org.schabi.newpipe.database.subscription.SubscriptionEntity
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.subscription.item.ChannelItem
 import org.schabi.newpipe.local.subscription.item.FeedGroupCardItem
@@ -78,9 +82,15 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
             { mutableStateLiveData.postValue(SubscriptionState.ErrorState(it)) }
         )
 
-    private var stateItemsDisposable = subscriptionManager.subscriptions()
-        .throttleLatest(DEFAULT_THROTTLE_TIMEOUT, TimeUnit.MILLISECONDS)
-        .map { it.map { entity -> ChannelItem(entity.toChannelInfoItem(), entity.uid, ChannelItem.ItemVersion.MINI) } }
+    private val rows = SubscriptionRows()
+    private val stateItemsDisposable = Flowable.combineLatest(
+        subscriptionManager.subscriptions()
+            .throttleLatest(DEFAULT_THROTTLE_TIMEOUT, TimeUnit.MILLISECONDS, true),
+        GoogleSubscriptions.changes()
+            .observeOn(Schedulers.io())
+            .map { GoogleSubscriptions.channels(application) },
+        rows::merge
+    )
         .subscribeOn(Schedulers.io())
         .subscribe(
             { mutableStateLiveData.postValue(SubscriptionState.LoadedState(it)) },
@@ -96,5 +106,54 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     sealed class SubscriptionState {
         data class LoadedState(val subscriptions: List<Group>) : SubscriptionState()
         data class ErrorState(val error: Throwable? = null) : SubscriptionState()
+    }
+}
+
+/** Presentation only. Account channels never become local subscriptions or group members. */
+internal class SubscriptionRows {
+    private val channelUrl = Regex(
+        """https?://(?:[a-z0-9-]+\.)?youtube\.com/channel/([A-Za-z0-9_-]+)(?:[/?#].*)?""",
+        RegexOption.IGNORE_CASE
+    )
+    private val rowIds = mutableMapOf<String, Long>()
+    // Reserve a separate ID range from Room's positive IDs and Groupie's auto-generated IDs.
+    private var nextId = Long.MIN_VALUE / 2
+
+    fun merge(
+        local: List<SubscriptionEntity>,
+        account: List<GoogleSubscriptions.Channel>
+    ): List<ChannelItem> {
+        val items = local.mapTo(ArrayList(local.size + account.size)) { entity ->
+            ChannelItem(entity.toChannelInfoItem(), entity.uid, ChannelItem.ItemVersion.MINI)
+        }
+        if (account.isEmpty()) {
+            rowIds.clear()
+            return items
+        }
+
+        val youtube = ServiceList.YouTube.serviceId
+        val seen = local.asSequence()
+            .filter { it.serviceId == youtube }
+            .mapNotNull { channelUrl.matchEntire(it.url.orEmpty())?.groupValues?.get(1) }
+            .toHashSet()
+
+        rowIds.keys.retainAll(account.mapTo(HashSet()) { it.id })
+        for (channel in account) {
+            if (!seen.add(channel.id)) continue
+            val info = ChannelInfoItem(youtube, channel.url(), channel.title).apply {
+                uploaderId = channel.id
+                thumbnailUrl = channel.thumbnail
+            }
+            items.add(
+                ChannelItem(
+                    info,
+                    rowIds.getOrPut(channel.id) { nextId++ },
+                    ChannelItem.ItemVersion.MINI,
+                    fromGoogle = true
+                )
+            )
+        }
+        items.sortWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.infoItem.name.orEmpty() })
+        return items
     }
 }

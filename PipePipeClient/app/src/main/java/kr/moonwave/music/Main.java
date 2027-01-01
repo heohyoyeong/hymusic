@@ -236,6 +236,7 @@ public class Main extends Activity implements ServiceConnection {
  }
  protected void onResume(){
   super.onResume();
+  org.schabi.newpipe.local.subscription.GoogleSubscriptionSync.onLaunch(this);
   if(!HyLanguage.code(this).equals(screenLanguage)){
    recreate();
    return;

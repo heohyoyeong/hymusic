@@ -1,0 +1,28 @@
+<resources>
+    <string name="hy_sub_title">YouTube subscriptions</string>
+    <string name="hy_sub_short">Import directly from your Google Account</string>
+    <string name="hy_sub_link">Connect</string>
+    <string name="hy_sub_refresh">Refresh</string>
+    <string name="hy_sub_disconnect">Disconnect</string>
+    <string name="hy_sub_manage">Manage subscription sync</string>
+    <string name="hy_sub_summary">%1$d channels · %2$s</string>
+    <string name="hy_sub_consent">Choose a Google Account and grant read-only access to YouTube. This is separate from video login.\n\nHyMusic saves the account address and subscriptions on this device, updates them when you open the app, and shows recent uploads in personalized recommendations when enabled. You can disconnect and remove the list here. Your subscriptions on YouTube will not change.</string>
+    <string name="hy_sub_remove_message">%1$s\n\nStop automatic sync, delete the synced list from this device and revoke Google access for HyMusic? Local subscriptions and your subscriptions on YouTube will stay intact.</string>
+    <string name="hy_sub_working">Reading subscriptions…</string>
+    <string name="hy_sub_removing">Disconnecting…</string>
+    <string name="hy_sub_revoke_error">Removed locally. Check HyMusic access under Google Account → Third-party connections.</string>
+    <string name="hy_sub_play_services">Google Play services are required. Install or update them to continue.</string>
+    <string name="hy_sub_approval">Grant YouTube read access again to sync.</string>
+    <string name="hy_sub_quota">YouTube request limit reached. Try again later.</string>
+    <string name="hy_sub_denied">YouTube denied access. Check the account and YouTube Data API access (403).</string>
+    <string name="hy_sub_incomplete">The list was incomplete. Refresh to try again.</string>
+    <string name="hy_sub_network">Could not reach YouTube. Check the connection and retry.</string>
+    <string name="hy_sub_config">Check the Google OAuth app registration (10).</string>
+    <string name="hy_sub_cancelled">Account connection cancelled.</string>
+    <string name="hy_sub_auth_error">Could not verify this account. Try again with Google.</string>
+    <string name="hy_sub_empty">No subscriptions in this YouTube account</string>
+    <string name="hy_sub_cache">%1$s\nSaved channels: %2$d</string>
+    <string name="hy_sub_video_login">Video login</string>
+    <string name="hy_sub_video_logout">Sign out of video playback</string>
+    <string name="hy_sub_clear_sessions">Sign out of video accounts and clear cookies</string>
+</resources>

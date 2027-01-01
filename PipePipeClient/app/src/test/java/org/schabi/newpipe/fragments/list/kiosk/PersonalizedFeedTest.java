@@ -145,4 +145,49 @@ public class PersonalizedFeedTest {
         assertTrue(feed.rank(Map.of("latest", List.of()), 0).isEmpty());
         assertTrue(new PersonalizedFeed(History.EMPTY, 0).requests.isEmpty());
     }
+
+    @Test public void subscriptionsWithoutSearchRotateAndKeepNewestUnwatchedUploadsFirst() {
+        String c = "UC" + "C".repeat(22);
+        var seen = new View(WATCH + "11111111111", "already watched", CHANNEL + c,
+                300, 4, 250, 250, 0);
+        var history = new History(List.of(), List.of(seen), List.of(A, B, c));
+        assertFalse(history.isEmpty());
+        var feed = new PersonalizedFeed(history, 0);
+        assertTrue(feed.hasSignals());
+        assertEquals(List.of(UPLOADS, PersonalizedFeed.CHANNEL + B), feed.requests);
+        assertEquals(List.of(PersonalizedFeed.CHANNEL + c, UPLOADS),
+                new PersonalizedFeed(history, 2).requests);
+        var newest = video("22222222222", A);
+        var older = video("33333333333", A);
+        var alternate = video("44444444444", B);
+        var ranked = feed.rank(Map.of(
+                UPLOADS, List.of(video("11111111111", A), newest, older),
+                PersonalizedFeed.CHANNEL + B, List.of(alternate)), 2);
+        assertEquals(List.of(alternate, newest, older), ranked);
+    }
+
+    @Test public void onlyCanonicalUniqueSubscriptionIdsCanTriggerRequests() {
+        var invalid = List.of("", "UCshort", "@" + A, A + "?", CHANNEL + B);
+        assertTrue(new History(List.of(), List.of(), invalid).isEmpty());
+        var ids = new ArrayList<>(invalid);
+        ids.addAll(List.of(A, A));
+        var history = new History(List.of("today"),
+                List.of(view("today live", CHANNEL + A, 3, 300, 300, 0)), ids);
+        assertEquals(List.of("today", UPLOADS), new PersonalizedFeed(history, 1).requests);
+    }
+
+    @Test public void largeSubscriptionListsShareExistingBudgetWithSearchAndFavorite() {
+        var ids = new ArrayList<String>();
+        for (int i = 0; i < 100; i++) ids.add("UC" + "X".repeat(20) + (i < 10 ? "0" : "") + i);
+        var history = new History(List.of("latest", "sports", "weather", "city"),
+                List.of(view("city", CHANNEL + A, 3, 300, 300, 0)), ids);
+        var feed = new PersonalizedFeed(history, 0, 97);
+        var key = PersonalizedFeed.CHANNEL + ids.get(97);
+        assertEquals(List.of("latest", key, "city", UPLOADS), feed.requests);
+        assertTrue(feed.isSubscription(key));
+        assertFalse(feed.isSubscription(UPLOADS));
+        var upload = video("subscription", "subscribed channel");
+        var ranking = feed.rank(Map.of("latest", page("recent", 20), key, List.of(upload)), 0);
+        assertTrue(ranking.subList(0, 4).contains(upload));
+    }
 }

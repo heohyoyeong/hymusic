@@ -209,7 +209,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             )
 
             feedGroupsSortMenuItem = HeaderWithMenuItem(
-                getString(R.string.feed_groups_header_title),
+                getString(R.string.hy_sub_local_groups),
                 R.drawable.ic_sort,
                 menuItemOnClickListener = ::openReorderDialog
             )
@@ -274,7 +274,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
         items.forEach {
             if (it is ChannelItem) {
-                it.gesturesListener = listenerChannelItem
+                it.gesturesListener = if (it.fromGoogle) googleChannelListener else listenerChannelItem
                 it.itemVersion = when {
                     shouldUseGridLayout -> ChannelItem.ItemVersion.GRID
                     else -> ChannelItem.ItemVersion.MINI
@@ -286,11 +286,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     }
 
 
-    private fun showLongTapDialog(selectedItem: ChannelInfoItem) {
-        val commands = arrayOf(
-            getString(R.string.share),
-            getString(R.string.unsubscribe)
-        )
+    private fun showLongTapDialog(selectedItem: ChannelInfoItem, readOnly: Boolean) {
+        val commands = if (readOnly) {
+            arrayOf(getString(R.string.share))
+        } else {
+            arrayOf(getString(R.string.share), getString(R.string.unsubscribe))
+        }
 
         val actions = DialogInterface.OnClickListener { _, i ->
             when (i) {
@@ -298,7 +299,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                     requireContext(), selectedItem.name, selectedItem.url,
                     selectedItem.thumbnailUrl
                 )
-                1 -> deleteChannel(selectedItem)
+                1 -> if (!readOnly) deleteChannel(selectedItem)
             }
         }
 
@@ -340,7 +341,10 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         }
     }
 
-    private val listenerChannelItem = object : OnClickGesture<ChannelInfoItem>() {
+    private val listenerChannelItem = channelListener(readOnly = false)
+    private val googleChannelListener = channelListener(readOnly = true)
+
+    private fun channelListener(readOnly: Boolean) = object : OnClickGesture<ChannelInfoItem>() {
         override fun selected(selectedItem: ChannelInfoItem) {
             if (MissingPluginHelper.interceptIfMissing(requireActivity(), selectedItem.serviceId)) {
                 return
@@ -351,34 +355,16 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             )
         }
 
-        override fun held(selectedItem: ChannelInfoItem) = showLongTapDialog(selectedItem)
+        override fun held(selectedItem: ChannelInfoItem) = showLongTapDialog(selectedItem, readOnly)
     }
 
     override fun handleResult(result: SubscriptionState) {
         super.handleResult(result)
 
-        val shouldUseGridLayout = shouldUseGridLayout(context)
         when (result) {
             is SubscriptionState.LoadedState -> {
-                result.subscriptions.forEach {
-                    if (it is ChannelItem) {
-                        it.gesturesListener = listenerChannelItem
-                        it.itemVersion = when {
-                            shouldUseGridLayout -> ChannelItem.ItemVersion.GRID
-                            else -> ChannelItem.ItemVersion.MINI
-                        }
-                    }
-                }
-
-                // Don't update the section here, it will be updated by filteredSubscriptionsLiveData
+                // Filtered results own row binding. File import stays collapsed until requested.
                 subscriptionsSection.setHideWhenEmpty(false)
-
-                if (result.subscriptions.isEmpty() && importExportItemExpandedState == null) {
-                    binding.itemsList.post {
-                        importExportItem.isExpanded = true
-                        importExportItem.notifyChanged(FeedImportExportItem.REFRESH_EXPANDED_STATUS)
-                    }
-                }
 
                 if (itemsListState != null) {
                     binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)

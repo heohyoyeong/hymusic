@@ -202,6 +202,7 @@ public class MainActivity extends AppCompatActivity {
         // Change the date format to match the selected language on resume
         Localization.initPrettyTime(Localization.resolvePrettyTime(getApplicationContext()));
         super.onResume();
+        org.schabi.newpipe.local.subscription.GoogleSubscriptionSync.onLaunch(this);
 
         // Close drawer on return, and don't show animation,
         // so it looks like the drawer isn't open when the user returns to MainActivity

@@ -1,0 +1,28 @@
+<resources>
+    <string name="hy_sub_title">Подписки YouTube</string>
+    <string name="hy_sub_short">Загрузка из аккаунта Google без файла</string>
+    <string name="hy_sub_link">Подключить</string>
+    <string name="hy_sub_refresh">Обновить</string>
+    <string name="hy_sub_disconnect">Отключить</string>
+    <string name="hy_sub_manage">Управление подписками</string>
+    <string name="hy_sub_summary">Каналов: %1$d · %2$s</string>
+    <string name="hy_sub_consent">Выберите аккаунт Google и разрешите чтение данных YouTube. Это отдельный доступ для подписок.\n\nАдрес аккаунта и подписки сохраняются на устройстве. При запуске приложения список обновляется. Если включены рекомендации, в них появятся новые видео из подписок. Здесь можно отключить доступ и удалить список. Подписки на YouTube не изменятся.</string>
+    <string name="hy_sub_remove_message">%1$s\n\nОстановить синхронизацию, удалить список с устройства и отозвать доступ HyMusic к Google? Местные подписки и подписки на YouTube сохранятся.</string>
+    <string name="hy_sub_working">Загрузка подписок…</string>
+    <string name="hy_sub_removing">Отключение…</string>
+    <string name="hy_sub_revoke_error">Данные удалены с устройства. Проверьте доступ HyMusic в разделе сторонних подключений аккаунта Google.</string>
+    <string name="hy_sub_play_services">Установите или обновите сервисы Google Play.</string>
+    <string name="hy_sub_approval">Для синхронизации снова разрешите чтение данных YouTube.</string>
+    <string name="hy_sub_quota">Достигнут лимит запросов YouTube. Повторите позже.</string>
+    <string name="hy_sub_denied">YouTube отказал в доступе. Проверьте аккаунт и доступ к YouTube Data API (403).</string>
+    <string name="hy_sub_incomplete">Получен неполный список. Обновите ещё раз.</string>
+    <string name="hy_sub_network">Не удалось подключиться к YouTube. Проверьте соединение и повторите.</string>
+    <string name="hy_sub_config">Проверьте регистрацию приложения в Google OAuth (10).</string>
+    <string name="hy_sub_cancelled">Подключение отменено.</string>
+    <string name="hy_sub_auth_error">Не удалось подтвердить аккаунт Google. Повторите попытку.</string>
+    <string name="hy_sub_empty">В этом аккаунте YouTube нет подписок</string>
+    <string name="hy_sub_cache">%1$s\nСохранено каналов: %2$d</string>
+    <string name="hy_sub_video_login">Вход для просмотра видео</string>
+    <string name="hy_sub_video_logout">Выйти из аккаунта для просмотра</string>
+    <string name="hy_sub_clear_sessions">Выйти из видеоаккаунтов и удалить файлы cookie</string>
+</resources>

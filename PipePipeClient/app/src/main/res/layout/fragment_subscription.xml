@@ -4,7 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/hy_subscription_panel"
+        android:name="org.schabi.newpipe.local.subscription.GoogleSubscriptionPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
     <androidx.recyclerview.widget.RecyclerView
+        android:layout_below="@id/hy_subscription_panel"
         android:id="@+id/items_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -12,7 +12,8 @@
 
         <Preference
                 android:key="clear_webview_cookies"
-                android:title="@string/hy_clear_login"
+                android:title="@string/hy_sub_clear_sessions"
+                app:singleLineTitle="false"
                 app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

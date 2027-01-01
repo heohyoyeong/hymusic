@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,6 +22,7 @@ import java.util.regex.Pattern;
 /** On-device ranking. Only explicit search terms and canonical channel IDs can be requested. */
 final class PersonalizedFeed {
     static final String CHANNEL = "@channel:";
+    private static final Pattern CHANNEL_ID = Pattern.compile("UC[A-Za-z0-9_-]{22}");
     private static final Pattern CHANNEL_URL = Pattern.compile(
             "https://(?:www\\.|m\\.)?youtube\\.com/channel/(UC[A-Za-z0-9_-]{22})/?");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]{2,}");
@@ -53,20 +55,41 @@ final class PersonalizedFeed {
         }
     }
 
-    record History(List<String> terms, List<View> views) {
+    record History(List<String> terms, List<View> views, List<String> subscriptions) {
         static final History EMPTY = new History(Collections.emptyList(), Collections.emptyList());
+
+        History(final List<String> terms, final List<View> views) {
+            this(terms, views, Collections.emptyList());
+        }
+
+        History {
+            final Set<String> ids = new LinkedHashSet<>();
+            for (final String id : subscriptions) {
+                if (id != null && CHANNEL_ID.matcher(id).matches()) ids.add(id);
+            }
+            subscriptions = new ArrayList<>(ids);
+        }
+
+        boolean isEmpty() {
+            return terms.isEmpty() && subscriptions.isEmpty();
+        }
     }
 
     private final Map<String, Double> words = new HashMap<>();
     private final Map<String, Double> channels = new LinkedHashMap<>();
     private final Set<String> seen = new HashSet<>();
     private final Set<String> interests = new HashSet<>();
+    private final Set<String> subscriptionRequests = new HashSet<>();
     final List<String> requests = new ArrayList<>();
     final String latest;
 
     PersonalizedFeed(final History history, final int rotation) {
+        this(history, rotation, rotation);
+    }
+
+    PersonalizedFeed(final History history, final int rotation, final int channelRotation) {
         latest = history.terms().isEmpty() ? "" : history.terms().get(0);
-        if (latest.isEmpty()) return;
+        if (history.isEmpty()) return;
         for (final View view : history.views()) {
             seen.add(HomeRecommendations.key(view.url()));
             final double weight = view.weight();
@@ -85,25 +108,40 @@ final class PersonalizedFeed {
             if (score > 0) interests.add(term);
         }
         ranked.sort(Comparator.comparingDouble((String term) -> scores.get(term)).reversed());
-        requests.add(latest);
-        for (final String term : ranked) {
-            if (!latest.equals(term)) requests.add(term);
-            if (requests.size() == 3) break;
+        if (!latest.isEmpty()) requests.add(latest);
+        // Submit the first upload request early, alongside the latest search. Share the
+        // existing four-request budget even when an account follows hundreds of channels.
+        final List<String> ids = history.subscriptions();
+        final int slots = Math.min(ids.size(), ranked.size() < 2 ? 2 : 1);
+        for (int i = 0; i < slots; i++) {
+            final String request = CHANNEL + ids.get((channelRotation % ids.size() + i) % ids.size());
+            subscriptionRequests.add(request);
+            requests.add(request);
         }
 
-        // One recent-uploads request per page. Rotate between the two strongest channels.
+        if (latest.isEmpty()) return;
+        // Rotate between the two strongest watched channels, avoiding duplicate requests.
         final List<String> favorites = new ArrayList<>();
         for (final String id : channels.keySet()) {
-            if (channels.get(id) >= 1.25) favorites.add(id);
+            if (channels.get(id) >= 1.25 && !isSubscription(CHANNEL + id)) favorites.add(id);
         }
         favorites.sort(Comparator.comparingDouble((String id) -> channels.get(id)).reversed());
+        final int limit = favorites.isEmpty() && !ids.isEmpty() ? 4 : 3;
+        for (final String term : ranked) {
+            if (requests.size() >= limit) break;
+            if (!latest.equals(term)) requests.add(term);
+        }
         if (!favorites.isEmpty()) {
             requests.add(CHANNEL + favorites.get(rotation % Math.min(2, favorites.size())));
         }
     }
 
     boolean hasSignals() {
-        return !words.isEmpty() || !channels.isEmpty();
+        return !subscriptionRequests.isEmpty() || !words.isEmpty() || !channels.isEmpty();
+    }
+
+    boolean isSubscription(final String request) {
+        return subscriptionRequests.contains(request);
     }
 
     private static String channelId(final String url) {

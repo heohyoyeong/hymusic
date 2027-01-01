@@ -17,6 +17,7 @@ import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.local.subscription.GoogleSubscriptions;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
-/** Feed metadata only. The existing search history is the single source of topics. */
+/** Feed metadata only. Combine local search terms with synced channel IDs. */
 public final class HomeRecommendations {
     private static final int MAX_TOPICS = 3;
     private static final int MAX_RESULTS = 24;
@@ -91,12 +92,19 @@ public final class HomeRecommendations {
         if (!enabled(context) || serviceId != ServiceList.YouTube.getServiceId()) {
             return Flowable.just(PersonalizedFeed.History.EMPTY);
         }
-        return Flowable.defer(() -> NewPipeDatabase.getInstance(context).searchHistoryDAO()
-                .recentTerms(serviceId, 30))
+        final Flowable<List<String>> subscriptions = Flowable.defer(GoogleSubscriptions::changes)
                 .observeOn(Schedulers.io())
-                .map(recent -> {
+                .map(ignored -> GoogleSubscriptions.channelIds(context))
+                .distinctUntilChanged()
+                .onErrorReturnItem(Collections.emptyList());
+        final Flowable<List<String>> searches = Flowable.defer(() ->
+                NewPipeDatabase.getInstance(context).searchHistoryDAO().recentTerms(serviceId, 30))
+                .observeOn(Schedulers.io());
+        return Flowable.combineLatest(searches, subscriptions, (recent, ids) -> {
                     final List<String> terms = topics(recent, 30);
-                    if (terms.isEmpty() || !enabled(context)) return PersonalizedFeed.History.EMPTY;
+                    if (!enabled(context) || (terms.isEmpty() && ids.isEmpty())) {
+                        return PersonalizedFeed.History.EMPTY;
+                    }
                     final List<PersonalizedFeed.View> views = new ArrayList<>();
                     if (useViews(context)) {
                         final LocalDate today = LocalDate.now();
@@ -105,7 +113,7 @@ public final class HomeRecommendations {
                             views.add(PersonalizedFeed.View.from(entry, today));
                         }
                     }
-                    return new PersonalizedFeed.History(terms, views);
+                    return new PersonalizedFeed.History(terms, views, ids);
                 })
                 .distinctUntilChanged()
                 .onErrorReturnItem(PersonalizedFeed.History.EMPTY)
@@ -244,10 +252,11 @@ public final class HomeRecommendations {
         throw new ParsingException("Missing YouTube video filter");
     }
 
-    private static Single<List<StreamInfoItem>> request(final Context context, final String key) {
+    private static Single<List<StreamInfoItem>> request(final Context context, final String key,
+                                                        final PersonalizedFeed plan) {
         if (!enabled(context)) return Single.just(Collections.emptyList());
         if (key.startsWith(PersonalizedFeed.CHANNEL)) {
-            if (!useViews(context)) return Single.just(Collections.emptyList());
+            if (!plan.isSubscription(key) && !useViews(context)) return Single.just(Collections.emptyList());
             final String url = "https://www.youtube.com/channel/"
                     + key.substring(PersonalizedFeed.CHANNEL.length());
             return Single.fromCallable(() -> FeedInfo.getInfo(ServiceList.YouTube, url))
@@ -262,20 +271,23 @@ public final class HomeRecommendations {
                                             final boolean refresh, final int rotation) {
         return Single.defer(() -> {
             if (serviceId != ServiceList.YouTube.getServiceId() || !enabled(context)
-                    || snapshot.terms().isEmpty()) return Single.just(Collections.emptyList());
+                    || snapshot.isEmpty()) return Single.just(Collections.emptyList());
             final boolean watch = useViews(context);
             final PersonalizedFeed.History history = watch ? snapshot
-                    : new PersonalizedFeed.History(snapshot.terms(), Collections.emptyList());
-            final PersonalizedFeed plan = new PersonalizedFeed(history, rotation);
+                    : new PersonalizedFeed.History(snapshot.terms(), Collections.emptyList(),
+                            snapshot.subscriptions());
+            // Change the starting channel on a new visit even without a manual refresh.
+            final int offset = (int) (System.currentTimeMillis() / PREVIEW_MS);
+            final PersonalizedFeed plan = new PersonalizedFeed(history, rotation, rotation + offset);
             retain(plan.requests);
-            final Source source = key -> request(context, key);
+            final Source source = key -> request(context, key, plan);
             if (!plan.hasSignals()) {
                 final List<String> watched = new ArrayList<>();
                 for (final var view : history.views()) watched.add(view.url());
                 return loadPages(plan.requests, watched, refresh, rotation, source);
             }
             return personalized(plan, refresh, rotation, source)
-                    .map(items -> enabled(context) && useViews(context)
+                    .map(items -> enabled(context) && (history.views().isEmpty() || useViews(context))
                             ? items : Collections.emptyList());
         });
     }
